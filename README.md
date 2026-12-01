@@ -1,160 +1,108 @@
-# Config Vim
+# Configuration Vim — Python / C / C++ / Markdown / Makefile
 
-Touche leader : **Espace**
+Configuration Vim autonome (**zéro plugin externe**), pensée pour le développement rapide, la norme 42 (C) et la revue de code Git.
+La touche `<leader>` est mappée sur **Espace**.
 
-Config pensée pour le **C** (norminette) et le **Python** (flake8 / mypy), pour Fedora (WSL ou natif).
+## Installation
 
-## Installation (Fedora)
+1. Placer le fichier de configuration à la racine du dossier personnel :
+   `cp .vimrc ~/.vimrc`
+2. Lancer Vim (`vim`). Le dossier `~/.vim/undodir` (historique persistant) est créé automatiquement au premier démarrage.
+3. *(Optionnel)* Outils CLI recommandés pour tirer parti de toutes les commandes :
+   * **Recherche rapide :** `ripgrep` (`rg`) et `universal-ctags` (`ctags`)
+   * **Python :** `ruff` (ou `flake8` + `black`)
+   * **C / C++ :** `cc`, `c++`, `clang-format`, `c_formatter_42`, `norminette`
 
-### 1. Installer Vim, ripgrep et pip
+---
 
-```bash
-sudo dnf install vim-enhanced ripgrep python3-pip
-```
+## Palette syntaxique
 
-Vérifier la version de Vim (9.1 ou plus pour le fuzzy find) :
+| Élément | Couleur | Exemples |
+| :--- | :--- | :--- |
+| **Mots-clés & contrôle** | Violet (`#c792ea`) | `return`, `raise`, `for`, `if`, `import`, `#include`, `struct` |
+| **Fonctions & appels** | Jaune (`#ffd866`) | `def ma_fonc()`, `print()`, `malloc()`, décorateurs |
+| **Variables & attributs** | Bleu ciel (`#82d4ff`) | `ma_var`, `obj.attr`, identifiants |
+| **Classes & héritage** | Vert (`#5af78e`) | `class Enfant(Parent):`, types C/C++ (`t_list`, `std::vector`) |
+| **Chaînes & docstrings** | Orange (`#ffab70`) | `"texte"`, `f"..."`, `"""doc"""`, chemins `#include` |
+| **Nombres & constantes** | Rose (`#ff7eb6`) | `42`, `3.14`, `True`, `None`, `MAX_SIZE` |
+| **Contexte objet** | Bleu italique (`#6cb6ff`) | `self`, `cls`, `this` |
+| **Commentaires** | Gris bleuté italique | `# commentaire`, `/* bloc */` |
 
-```bash
-vim --version | head -n 1
-```
+---
 
-### 2. Installer la config
+## Tableau des raccourcis et commandes
 
-Depuis le dossier qui contient le fichier `vimrc` :
+### Fichiers, buffers et fenêtres
 
-```bash
-cp vimrc ~/.vimrc
-```
+| Raccourci | Commande | Action |
+| :--- | :--- | :--- |
+| `Espace + w` | `:w` | Sauvegarder le fichier |
+| `Espace + q` | `:q` | Quitter la fenêtre courante |
+| `Espace + e` | `:Lexplore` | Ouvrir / fermer l'explorateur latéral |
+| `-` | `:Explore` | Ouvrir l'explorateur dans le dossier courant |
+| `H` / `L` | `:bprev` / `:bnext` | Buffer précédent / suivant (barre du haut) |
+| `]t` / `[t` | `:tabnext` / `:tabprev` | Onglet Vim suivant / précédent |
+| `Espace + tn` / `tc` | `:tabnew` / `:tabclose` | Nouvel onglet Vim / fermer l'onglet courant |
+| `Espace + 1..9` | `:call GoToBuffer(n)` | Aller directement au buffer n° 1 à 9 |
+| `Espace + Espace` | `:buffer #` | Basculer sur le dernier buffer consulté |
+| `Espace + x` | `:call CloseBuffer()` | Fermer le buffer actuel sans casser le layout |
+| `Espace + X` | `:call CloseOtherBuffers()` | Fermer tous les autres buffers non modifiés |
+| `Ctrl + h/j/k/l` | `<C-w>h/j/k/l` | Naviguer entre les fenêtres (splits et terminal) |
+| `Ctrl + Flèches` | `:resize` | Redimensionner la fenêtre active |
+| `Espace + t` | `:botright terminal` | Ouvrir un terminal en bas (`Echap Echap` pour mode normal) |
 
-Si tu avais déjà un `~/.vimrc` à garder, sauvegarde-le avant :
+### Recherche et navigation
 
-```bash
-cp ~/.vimrc ~/.vimrc.bak
-```
+| Raccourci | Commande | Action |
+| :--- | :--- | :--- |
+| `Espace + f` | `:find <mot>` | Recherche floue de fichier dans le projet |
+| `Espace + g` | `:grep <motif>` | Rechercher du texte dans tout le projet |
+| `Espace + G` | `:grep <mot_curseur>` | Rechercher le mot sous le curseur dans le projet |
+| `Espace + s` | `:%s/mot//gc` | Remplacer le mot sous le curseur (ou sélection) avec confirmation |
+| `Espace + h` | `:nohlsearch` | Effacer la surbrillance de recherche |
+| `]q` / `[q` | `:cnext` / `:cprev` | Résultat suivant / précédent dans la liste Quickfix |
+| `Ctrl + ]` / `Ctrl + t` | `:tag` / `:pop` | Aller à la définition (nécessite `:Ctags`) / revenir |
+| — | `:Todo` | Lister tous les `TODO`, `FIXME`, `XXX`, `HACK` du projet |
 
-Vérifier que c'est la bonne version (doit afficher 1 ou plus) :
+### Édition et code (Python / C / C++)
 
-```bash
-grep -c python_highlight_all ~/.vimrc
-```
+| Raccourci | Commande | Action |
+| :--- | :--- | :--- |
+| `Espace + /` ou `gcc` | `:call ToggleComment()` | Commenter / décommenter la ligne ou la sélection |
+| `Espace + i` | `gg=G` | Réindenter tout le fichier sans perdre sa position |
+| `Espace + cf` | `:Format` | Formater avec `ruff`/`black`, `c_formatter_42` ou `clang-format` |
+| `Espace + cr` | `:Run [args]` | Exécuter le fichier courant (Python, C, C++, Bash) |
+| `Espace + cm` | `:Lint` | Vérifier la syntaxe (`flake8`/`ruff`, `make` ou `cc -Wall -Wextra -Werror`) |
+| `Espace + cn` | `:Norm` | Lancer `norminette` sur le fichier courant |
+| `Espace + cw` | `:Trim` | Supprimer les espaces en fin de ligne |
+| `J` / `K` *(Visuel)* | `:m` | Déplacer les lignes sélectionnées vers le bas / le haut |
+| `<` / `>` *(Visuel)* | `<gv` / `>gv` | Indenter / désindenter en conservant la sélection |
 
-Le dossier `~/.vim/undodir` est créé automatiquement au premier lancement de Vim.
+### Code Review & Git
 
-### 3. Installer flake8 et mypy
+| Raccourci | Commande | Action |
+| :--- | :--- | :--- |
+| `Espace + oa` | `:OpenAll [motif]` | Ouvrir tous les fichiers du dépôt Git (ou selon un motif, ex: `**/*.py`) |
+| `Espace + oc` | `:OpenChanged` | Ouvrir uniquement les fichiers modifiés ou non suivis par rapport à `HEAD` |
+| `Espace + ob` | `:OpenChanged <branche>` | Ouvrir les fichiers modifiés par rapport à une branche (ex: `main`) |
+| `Espace + od` | `:DiffBase` | Comparer côte à côte le fichier actuel avec `HEAD` |
+| `Espace + oD` | `:DiffBase <ref>` | Comparer le fichier actuel avec un commit ou une branche |
+| `Espace + oq` | `:DiffEnd` | Fermer la vue diff et revenir à l'édition normale |
+| `Espace + yp` | — | Copier le chemin relatif du fichier courant |
+| `Espace + yl` | — | Copier `chemin/fichier:ligne` dans le presse-papiers |
 
-```bash
-sudo dnf install python3-flake8 python3-mypy
-```
+### Bascules d'affichage et diagnostic
 
-Si ces paquets ne sont pas disponibles, passe par pip :
+| Raccourci | Commande | Action |
+| :--- | :--- | :--- |
+| `Espace + un` | `:set relativenumber!` | Activer / désactiver les numéros de ligne relatifs |
+| `Espace + uw` | `:set wrap!` | Activer / désactiver le retour à la ligne visuel |
+| `Espace + us` | `:set spell!` | Activer / désactiver le correcteur orthographique |
+| `Espace + ul` | `:set list!` | Afficher / masquer les caractères invisibles (tabulations, espaces) |
+| `Espace + ?` | `:SynGroup` | Afficher le groupe de syntaxe sous le curseur |
 
-```bash
-python3 -m pip install --user flake8 mypy
-```
+---
 
-Si pip refuse (erreur `externally-managed-environment`), utilise un venv :
+## Personnalisation locale
 
-```bash
-python3 -m venv ~/.venv
-~/.venv/bin/pip install flake8 mypy
-```
-
-Avec le venv, active-le avant d'utiliser flake8 ou mypy :
-
-```bash
-source ~/.venv/bin/activate
-```
-
-### 4. Vérifier que tout marche
-
-```bash
-python3 -m flake8 --version
-python3 -m mypy --version
-rg --version
-```
-
-Ouvrir un fichier Python :
-
-```bash
-vim test.py
-```
-
-Dans Vim :
-
-```vim
-:echo g:python_highlight_all
-```
-```vim
-:echo synIDattr(synID(line('.'), col('.'), 1), 'name')
-```
-
-- La première commande doit afficher `1`.
-- La seconde affiche le nom du groupe de coloration sous le curseur. Utile si une couleur ne s'applique pas : ajoute alors une ligne `highlight NomDuGroupe guifg=#xxxxxx ctermfg=NNN` dans la section Python du `~/.vimrc`.
-
-## Fichiers et fenêtres
-
-| Touche | Action |
-|---|---|
-| `Espace + w` | Sauvegarde le fichier actuel |
-| `Espace + q` | Quitte la fenêtre ou Vim |
-| `Espace + h` | Efface la surbrillance de la recherche |
-| `Espace + i` | Réindente tout le fichier et remet le curseur exactement où il était |
-| `Espace + e` | Ouvre / ferme l'explorateur Netrw en arborescence à gauche |
-| `Espace + f` | Lance `:find` avec recherche floue (fuzzy) dans le projet |
-| `Espace + g` | Lance `:grep` avec ripgrep et ouvre la liste des résultats (quickfix) |
-| `Ctrl + h` | Va dans la fenêtre de gauche (marche aussi depuis Netrw) |
-| `Ctrl + j` | Va dans la fenêtre du bas |
-| `Ctrl + k` | Va dans la fenêtre du haut |
-| `Ctrl + l` | Va dans la fenêtre de droite (marche aussi depuis Netrw) |
-| `Ctrl + d` | Descend d'un demi-écran et centre le curseur |
-| `Ctrl + u` | Monte d'un demi-écran et centre le curseur |
-| `J` (mode visuel) | Déplace les lignes sélectionnées vers le bas et réindente |
-| `K` (mode visuel) | Déplace les lignes sélectionnées vers le haut et réindente |
-
-## Buffers (les « onglets » de la barre du haut)
-
-Chaque onglet affiche son numéro (`1:main.c  2:utils.c +`). Le `+` indique un fichier modifié non sauvegardé.
-
-| Touche | Action |
-|---|---|
-| `H` / `L` | Buffer précédent / suivant (gauche / droite) |
-| `[b` / `]b` | Pareil que `H` / `L` |
-| `Espace + 1` à `9` | Va directement au buffer portant ce numéro |
-| `Espace + Espace` | Alterne avec le dernier buffer utilisé |
-| `Espace + b` | Choisir un buffer par son nom (tape quelques lettres puis `Tab`) |
-| `Espace + x` | Ferme le buffer actuel (refuse s'il n'est pas sauvegardé) |
-| `Espace + X` | Ferme tous les buffers sauf l'actuel (garde ceux non sauvegardés) |
-
-## Python
-
-Actif automatiquement dans les fichiers `.py` :
-
-- Indentation de 4 espaces, sans tabulations.
-- Coloration façon VSCode dark : mots-clés, appels de fonctions, builtins, décorateurs, `self` / `cls`, attributs (`self.x`), nombres, chaînes, commentaires.
-- Les espaces en fin de ligne et les erreurs d'indentation sont surlignés en rouge.
-
-flake8 et mypy se lancent dans le terminal :
-
-```bash
-python3 -m flake8 fichier.py
-python3 -m mypy fichier.py
-```
-
-## Commandes
-
-- `:find motif` : recherche floue de fichiers sur 4 niveaux de dossiers maximum (ignore `.git`, `node_modules`, `venv`, `*.o`, `*.pyc`).
-- `:grep motif` : cherche un mot dans tous les fichiers du projet et ouvre la liste des résultats.
-- `:copen` / `:cclose` : ouvre / ferme la liste des résultats (quickfix).
-- `:cnext` / `:cprev` : va au résultat suivant / précédent.
-- `:cc 3` : va directement au résultat n°3 de la liste.
-
-Dans la liste des résultats, `Entrée` sur une ligne saute à l'endroit concerné.
-
-## Notes
-
-- `H` et `L` remplacent les commandes natives « haut / bas de l'écran », rarement utilisées.
-- Les numéros 10 et plus s'affichent dans la barre mais n'ont pas de raccourci : utilise `Espace + b`.
-- Le fuzzy find demande Vim 9.1 ou plus récent (sinon `:find` classique).
-- `Espace + i` utilise l'indentation automatique de Vim. En Python, relis le résultat avant de sauvegarder : les lignes de continuation (arguments sur plusieurs lignes) peuvent être réalignées différemment de ce que flake8 attend.
-- Vim ne colore pas les variables « simples » (`x = 3`) comme VSCode : il faudrait un client LSP pour ça.
-- Si les couleurs ne changent pas après une modification, ferme et rouvre le fichier (`:e`).
+Pour ajouter des réglages propres à une machine sans modifier le `.vimrc` principal, crée un fichier `~/.vimrc.local` : il est chargé automatiquement à la fin de l'initialisation.
