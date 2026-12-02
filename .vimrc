@@ -315,6 +315,14 @@ function! s:Highlights() abort
   call s:Hi('Underlined',   c.sky,     'NONE',   'underline')
   call s:Hi('Conceal',      c.dim)
 
+  " --- Couleurs du terminal intégré ---
+  let g:terminal_ansi_colors = [
+        \ c.bg1,    c.red,    c.green,  c.yellow,
+        \ c.sky,    c.violet, c.cyan,   c.fg2,
+        \ c.dim,    c.red,    c.green,  c.yellow,
+        \ c.blue,   c.pink,   c.cyan,   c.fg,
+        \ ]
+
   " --- Diff (code review) ---
   call s:Hi('DiffAdd',      'NONE',    '#0f3d22')
   call s:Hi('DiffChange',   'NONE',    '#1b2a4a')
