@@ -6,7 +6,7 @@ Les mêmes commandes (`:Lint`, `:Format`, `:Run`, `:Build`, `:Test`) marchent da
 ## Installation
 
 ```sh
-git clone <url> vim-config
+git clone git@github.com:malo-42/config-vim.git vim-config
 cd vim-config
 make
 ```
