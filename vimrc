@@ -1,6 +1,8 @@
 " ==============================================================
-"  .vimrc : C / Python / Go / Makefile
-"  Vim 9.1+ · aucun plugin · aucune installation requise
+"  vimrc : tronc commun (C / Python / Go / Makefile)
+"  Vim 8.2 à 9.1 · aucun plugin · rien à installer
+"  Réglages par langage : ~/.vim/after/ftplugin/<langage>.vim
+"  Fonctions partagées  : ~/.vim/autoload/maconf.vim
 "  <leader> = Espace · Espace+H affiche les raccourcis
 " ==============================================================
 
@@ -83,7 +85,8 @@ let &t_SI = "\e[6 q"   " insertion : barre
 let &t_SR = "\e[4 q"   " remplacement : souligné
 let &t_EI = "\e[2 q"   " normal : bloc
 
-" Options des fichiers de syntaxe livrés avec Vim
+" Options lues par les fichiers de syntaxe livrés avec Vim (elles doivent
+" exister avant l'ouverture du fichier, d'où leur place ici)
 let g:python_highlight_all = 1
 let g:python_indent = {
       \ 'open_paren': 'shiftwidth()',
@@ -92,6 +95,7 @@ let g:python_indent = {
       \ 'closed_paren_align_last_line': v:false,
       \ }
 let g:c_syntax_for_h = 1        " les .h sont du C
+let g:python_recommended_style = 0  " l'indentation Python est réglée dans after/ftplugin
 let c_space_errors = 1          " espaces de fin de ligne en rouge (norminette)
 let c_no_curly_error = 1
 
@@ -108,6 +112,7 @@ let g:go_highlight_generate_tags = 1         " //go:generate
 let g:go_highlight_variable_declarations = 1 " x := ...
 let g:go_highlight_string_spellcheck = 0
 let g:go_fmt_on_save = 1                     " Espace+uf pour basculer
+" let g:go_fmt_cmd = 'gofmt'                  " (dans ~/.vimrc.local) si goimports est lent
 
 " --------------------------------------------------------------
 " 2. Couleurs
@@ -373,350 +378,37 @@ silent! colorscheme default
 call s:Highlights()
 
 " --------------------------------------------------------------
-" 3. Syntaxe enrichie (Python / C / Go)
+" 3. Commandes uniformes et paramètres cohérents
 " --------------------------------------------------------------
-" Ces règles s'ajoutent aux fichiers de syntaxe de Vim. Elles sont de
-" premier niveau : elles ne s'appliquent jamais dans un commentaire ni
-" dans une chaîne.
-function! s:PythonSyntax() abort
-  silent! syntax clear pythonFunction
-  silent! syntax clear pythonClass
-  syntax match pyVariable  +\<\h\w*\>\%(['"]\)\@!+
-  syntax match pyConstant  +\<_*\u[A-Z0-9_]\+\>\%(['"]\)\@!+
-  syntax match pyCall      +\<\h\w*\>\ze\s*(+
-  syntax match pyClassUse  +\<_*\u\w*\l\w*\>\%(['"]\)\@!+
-  syntax match pyClassName +\<class\s\+\zs\h\w*+
-  syntax match pyClassBase +\%(\<class\s\+\h\w*\s*([^)]*\)\@80<=\<\h\w*\>\%(\s*=\)\@!+
-  syntax match pyDunder    +\<__\h\w*__\>+
-  syntax match pyOperator  "[-+*/%=<>!&^~\x7c]\+"
-  syntax keyword pyBuiltinType int float str bool bytes bytearray complex list tuple dict set frozenset object type range slice memoryview
-  syntax keyword pyBool True False None
-  syntax keyword pySelf self cls
-endfunction
+" Les mêmes commandes dans tous les langages. Chaque fichier
+" after/ftplugin/<langage>.vim les redéfinit en local au buffer
+" (command! -buffer) ; ici, les versions par défaut affichent seulement
+" un message pour les types de fichiers qui ne les ont pas.
+command! Lint    call maconf#absent('Lint')
+command! Format  call maconf#absent('Format')
+command! Run     call maconf#absent('Run')
+command! Build   call maconf#absent('Build')
+command! Test    call maconf#absent('Test')
+command! TestPkg call maconf#absent('TestPkg')
 
-function! s:CSyntax() abort
-  syntax match cVariable    +\<\h\w*\>\%(['"]\)\@!+
-  syntax match cMacroConst  +\<_*\u[A-Z0-9_]\+\>\%(['"]\)\@!+
-  syntax match cCustomFunc  +\<\h\w*\>\ze\s*(+
-  syntax match cUserType    +\<[tseu]_\w\+\>+
-  syntax match cStructName  +\<\%(struct\|union\|enum\)\s\+\zs\h\w*+
-  syntax match cOpSym       "[-+*%=<>!&^~\x7c]\+"
-  syntax match cIncludeKw   +^\s*\zs\%(#\|%:\)\s*include\>+
-  syntax match cIncludePath +\%(include\s*\)\@<=[<"][^>"]*[>"]+
-  syntax keyword cMacroConst NULL
-endfunction
+nnoremap <silent> <leader>cm :Lint<CR>
+nnoremap <silent> <leader>cf :Format<CR>
+nnoremap <silent> <leader>cr :Run<CR>
+nnoremap <silent> <leader>cb :Build<CR>
+nnoremap <silent> <leader>ct :Test<CR>
+nnoremap <silent> <leader>cT :TestPkg<CR>
 
-function! s:GoSyntax() abort
-  " Dans les commentaires : liens de doc [Nom], [pkg.Nom] et `code`
-  syntax match goDocLink +\[\*\=\%(\h\w*\.\)*\h\w*\]+ contained containedin=goComment
-  syntax match goDocCode +`[^`]\+`+ contained containedin=goComment
-  " Directives //go:embed, //go:noinline... (//go:build et //go:generate
-  " sont déjà gérées par syntax/go.vim)
-  syntax match goDirective +^//go:\%(build\|generate\)\@!\w\+.*$+
-endfunction
-
-augroup syntax_extras
+" Paramètres en bleu italique dans tout le corps des fonctions : le moteur
+" est dans autoload/maconf.vim, chaque ftplugin fournit son analyseur
+" (b:maconf_parametres). SafeState : Vim est au repos après n'importe
+" quelle commande ; le cache sur b:changedtick rend l'appel gratuit.
+augroup maconf_parametres
   autocmd!
-  autocmd Syntax python call s:PythonSyntax()
-  autocmd Syntax c      call s:CSyntax()
-  autocmd Syntax go     call s:GoSyntax()
-augroup END
-
-function! s:SynStack() abort
-  let ids = synstack(line('.'), col('.'))
-  let names = empty(ids) ? 'aucun groupe' : join(map(copy(ids), 'synIDattr(v:val, "name")'), ' > ')
-  let final = synIDattr(synIDtrans(synID(line('.'), col('.'), 1)), 'name')
-  echo names . '  →  ' . final
-endfunction
-command! SynGroup call s:SynStack()
-
-" --------------------------------------------------------------
-" 4. Paramètres cohérents (Go / Python / C)
-" --------------------------------------------------------------
-" Le récepteur Go et les paramètres d'une fonction gardent leur couleur
-" (bleu italique) partout dans le corps de la fonction, pas seulement dans
-" la signature. On ne colore ni les commentaires, ni les chaînes, ni les
-" champs (x.p, x->p), ni les clés ({p: 1} en Go, f(p=1) en Python).
-let s:pas_locaux = 'comment\|string\|character\|docstring\|doclink\|doccode'
-      \ . '\|formatspecifier\|todo\|quotes\|escape'
-
-" Contenu de la parenthèse qui commence à l'indice i de s, et indice suivant
-function! s:Parenthese(s, i) abort
-  let prof = 0
-  for j in range(a:i, len(a:s) - 1)
-    if a:s[j] ==# '('
-      let prof += 1
-    elseif a:s[j] ==# ')'
-      let prof -= 1
-      if prof == 0
-        return [a:s[a:i + 1 : j - 1], j + 1]
-      endif
-    endif
-  endfor
-  return ['', -1]
-endfunction
-
-" Découpe "a, b int, c []string" aux virgules de premier niveau
-function! s:Morceaux(liste) abort
-  let items = []
-  let [prof, debut] = [0, 0]
-  for i in range(len(a:liste))
-    let ch = a:liste[i]
-    if ch =~# '[([{]'
-      let prof += 1
-    elseif ch =~# '[)\]}]'
-      let prof -= 1
-    elseif ch ==# ',' && prof == 0
-      call add(items, trim(a:liste[debut : i - 1]))
-      let debut = i + 1
-    endif
-  endfor
-  call add(items, trim(a:liste[debut :]))
-  return filter(items, '!empty(v:val)')
-endfunction
-
-" Go : "a, b int" -> [a, b] ; "int, string" (types seuls) -> []
-function! s:NomsGo(liste) abort
-  let items = s:Morceaux(a:liste)
-  if empty(filter(copy(items), 'v:val =~# ''^\h\w*\s\+\S'''))
-    return []
+  autocmd BufWinEnter,WinEnter,TextChanged,InsertLeave,FileType,BufWritePost,CursorHold *
+        \ call maconf#parametres()
+  if exists('##SafeState')
+    autocmd SafeState * call maconf#parametres()
   endif
-  return filter(map(items, 'matchstr(v:val, ''^\h\w*'')'), 'v:val !=# "_"')
-endfunction
-
-" Python : "self, a, b=1, *args, c: int = 2, **kw" -> [a, b, args, c, kw]
-function! s:NomsPython(liste) abort
-  let noms = map(s:Morceaux(a:liste), 'matchstr(v:val, ''^\*\{0,2}\zs\h\w*'')')
-  return filter(noms, 'v:val !~# ''^\%(self\|cls\)\=$''')
-endfunction
-
-" C : "int a, char **argv, void (*f)(int)" -> [a, argv, f] ; "void" -> []
-function! s:NomsC(liste) abort
-  let noms = []
-  for item in s:Morceaux(a:liste)
-    if item =~# '^\s*void\s*$' || item =~# '\.\.\.'
-      continue
-    elseif item =~# '('
-      call add(noms, matchstr(item, '(\s*\*\s*\zs\h\w*'))
-    else
-      call add(noms, matchstr(item, '\h\w*\ze\s*\%(\[[^]]*\]\s*\)*$'))
-    endif
-  endfor
-  return filter(noms, '!empty(v:val)')
-endfunction
-
-" Chaque fonction : [ligne de début, fin de signature, fin du corps, noms]
-function! s:FonctionsGo() abort
-  let res = []
-  let [l, fin] = [1, line('$')]
-  while l <= fin
-    if getline(l) !~# '^func\>'
-      let l += 1
-      continue
-    endif
-    let s = l
-    while s < fin && getline(s) !~# '[{}]\s*$'
-      let s += 1
-    endwhile
-    let sig = join(getline(l, s), ' ')
-    " gofmt ferme une fonction par "}" en colonne 1 (ou sur la même ligne)
-    let e = s
-    if getline(s) !~# '}\s*$'
-      while e < fin && getline(e) !~# '^}'
-        let e += 1
-      endwhile
-    endif
-    let noms = []
-    let i = matchend(sig, '^func\s*')
-    if sig[i] ==# '('
-      let [recv, i] = s:Parenthese(sig, i)
-      call extend(noms, s:NomsGo(recv))
-    endif
-    let i = match(sig, '(', i)
-    if i >= 0
-      let [params, i] = s:Parenthese(sig, i)
-      call extend(noms, s:NomsGo(params))
-      let j = matchend(sig, '^\s*(', i)   " résultats nommés
-      if j >= 0
-        call extend(noms, s:NomsGo(s:Parenthese(sig, j - 1)[0]))
-      endif
-    endif
-    call add(res, [l, s, e, noms])
-    let l = e + 1
-  endwhile
-  return res
-endfunction
-
-function! s:FonctionsPython() abort
-  let res = []
-  let fin = line('$')
-  for l in range(1, fin)
-    let texte = getline(l)
-    if texte !~# '^\s*\%(async\s\+\)\=def\s\+\h\w*\s*('
-      continue
-    endif
-    let indent = indent(l)
-    " signature : jusqu'à la parenthèse fermante
-    let s = l
-    let sig = texte
-    while s < fin && s:Parenthese(sig, match(sig, '('))[1] < 0
-      let s += 1
-      let sig .= ' ' . getline(s)
-    endwhile
-    " corps : toutes les lignes plus indentées que le def
-    let e = s
-    while e < fin && (getline(e + 1) =~# '^\s*$' || indent(e + 1) > indent)
-      let e += 1
-    endwhile
-    let noms = s:NomsPython(s:Parenthese(sig, match(sig, '('))[0])
-    call add(res, [l, s, e, noms])
-  endfor
-  return res
-endfunction
-
-function! s:FonctionsC() abort
-  let res = []
-  let [l, fin] = [1, line('$')]
-  while l <= fin
-    let texte = getline(l)
-    " définition : en colonne 1, un nom suivi de "(", pas de ";" final
-    if texte !~# '^\h.*\<\h\w*\s*(' || texte =~# '^\s*#' || texte =~# ';\s*$'
-          \ || texte =~# '^\%(typedef\|struct\|enum\|union\)\>.*{\s*$'
-      let l += 1
-      continue
-    endif
-    let s = l
-    let sig = texte
-    while s < fin && s:Parenthese(sig, match(sig, '('))[1] < 0
-      let s += 1
-      let sig .= ' ' . getline(s)
-    endwhile
-    " le corps commence par "{" en fin de signature ou sur la ligne suivante
-    let ouvre = sig =~# '{\s*$' ? s : (getline(s + 1) =~# '^{' ? s + 1 : 0)
-    if !ouvre
-      let l = s + 1
-      continue
-    endif
-    let e = ouvre
-    while e < fin && getline(e) !~# '^}'
-      let e += 1
-    endwhile
-    call add(res, [l, s, e, s:NomsC(s:Parenthese(sig, match(sig, '('))[0])])
-    let l = e + 1
-  endwhile
-  return res
-endfunction
-
-function! s:Exclu(ft, texte, deb, fin, signature) abort
-  if a:deb > 0 && a:texte[a:deb - 1] ==# '.'
-    return 1
-  endif
-  let apres = a:texte[a:fin :]
-  if a:ft ==# 'go'
-    return apres =~# '^\s*:\%([^=]\|$\)'
-  elseif a:ft ==# 'python'
-    return !a:signature && apres =~# '^=[^=]'
-  elseif a:ft ==# 'c'
-    return a:deb > 1 && a:texte[a:deb - 2 : a:deb - 1] ==# '->'
-  endif
-  return 0
-endfunction
-
-function! s:EffacerLocaux() abort
-  for id in get(w:, 'locaux_ids', [])
-    silent! call matchdelete(id)
-  endfor
-  let w:locaux_ids = []
-endfunction
-
-function! s:Locaux() abort
-  let ft = &filetype
-  if index(['go', 'python', 'c'], ft) < 0 || line('$') > 5000
-    if !empty(get(w:, 'locaux_ids', []))
-      call s:EffacerLocaux()
-      let w:locaux_cle = ''
-    endif
-    return
-  endif
-  let cle = bufnr('%') . ':' . b:changedtick
-  if get(w:, 'locaux_cle', '') ==# cle
-    return
-  endif
-  call s:EffacerLocaux()
-  let w:locaux_cle = cle
-  let fonctions = ft ==# 'go' ? s:FonctionsGo()
-        \ : ft ==# 'python' ? s:FonctionsPython() : s:FonctionsC()
-  let positions = []
-  for [debut, finsig, fin, noms] in fonctions
-    for nom in uniq(sort(noms))
-      let motif = '\C\<' . nom . '\>'
-      for lnum in range(debut, fin)
-        let texte = getline(lnum)
-        let [_, deb, f] = matchstrpos(texte, motif)
-        while deb >= 0
-          if !s:Exclu(ft, texte, deb, f, lnum <= finsig)
-                \ && synIDattr(synID(lnum, deb + 1, 0), 'name') !~? s:pas_locaux
-            call add(positions, [lnum, deb + 1, f - deb])
-          endif
-          let [_, deb, f] = matchstrpos(texte, motif, f)
-        endwhile
-      endfor
-    endfor
-  endfor
-  " priorité -1 : la surbrillance de recherche reste au-dessus
-  while !empty(positions)
-    call add(w:locaux_ids, matchaddpos('XSelf', positions[:7], -1))
-    let positions = positions[8:]
-  endwhile
-endfunction
-
-augroup params_coherents
-  autocmd!
-  autocmd BufWinEnter,WinEnter,TextChanged,InsertLeave,FileType *
-        \ call s:Locaux()
-augroup END
-
-" --------------------------------------------------------------
-" 5. Réglages par langage
-" --------------------------------------------------------------
-function! s:SetupMakeprg() abort
-  if &filetype ==# 'python'
-    if executable('ruff')
-      setlocal makeprg=ruff\ check\ --output-format=concise\ %:S
-    elseif executable('flake8')
-      setlocal makeprg=flake8\ %:S
-    else
-      setlocal makeprg=python3\ -m\ py_compile\ %:S
-    endif
-    setlocal errorformat=%f:%l:%c:\ %m,%f:%l:\ %m,%-G%.%#
-  elseif &filetype ==# 'c'
-    setlocal makeprg=cc\ -Wall\ -Wextra\ -Werror\ -fsyntax-only\ %:S
-  endif
-endfunction
-
-augroup filetype_settings
-  autocmd!
-  autocmd FileType * setlocal formatoptions-=o
-  autocmd FileType python
-        \ setlocal expandtab tabstop=4 shiftwidth=4 softtabstop=4
-        \ colorcolumn=80 foldmethod=indent foldnestmax=3 commentstring=#\ %s |
-        \ call s:SetupMakeprg()
-  autocmd FileType c
-        \ setlocal noexpandtab tabstop=4 shiftwidth=4 softtabstop=0
-        \ cindent cinoptions=:0,l1,g0,t0,(0,W4
-        \ colorcolumn=81 commentstring=/*\ %s\ */ |
-        \ call s:SetupMakeprg()
-  autocmd FileType go
-        \ setlocal noexpandtab tabstop=4 shiftwidth=4 softtabstop=0
-        \ colorcolumn=81 textwidth=80 formatoptions=cqrj
-        \ commentstring=//\ %s |
-        \ call s:GoBufferSetup()
-  autocmd FileType gomod,gowork setlocal noexpandtab tabstop=4 shiftwidth=4
-  autocmd FileType make
-        \ setlocal noexpandtab tabstop=8 shiftwidth=8 softtabstop=0
-        \ commentstring=#\ %s
-  autocmd FileType gitcommit
-        \ setlocal spell textwidth=72 colorcolumn=51,73
 augroup END
 
 " Un buffer vide sans nom (laissé par :tabnew, :new...) disparaît dès
@@ -757,154 +449,7 @@ augroup remember_position
 augroup END
 
 " --------------------------------------------------------------
-" 6. Go
-" --------------------------------------------------------------
-" Racine du module : le dossier qui contient go.mod (sinon celui du fichier)
-function! s:GoRoot() abort
-  let mod = findfile('go.mod', expand('%:p:h') . ';')
-  return empty(mod) ? expand('%:p:h') : fnamemodify(mod, ':p:h')
-endfunction
-
-" Passe le buffer dans un filtre (gofmt, black...). Ne touche à rien en cas
-" d'erreur ; renvoie le message d'erreur, ou '' si tout va bien.
-function! s:FilterBuffer(cmd, join_undo) abort
-  let before = getline(1, '$')
-  let out = systemlist(a:cmd, before)
-  if v:shell_error
-    return substitute(get(out, 0, 'erreur inconnue'), '^<standard input>', 'ligne', '')
-  endif
-  if out ==# before
-    return ''
-  endif
-  let view = winsaveview()
-  if a:join_undo
-    silent! undojoin
-  endif
-  call setline(1, out)
-  if line('$') > len(out)
-    silent execute (len(out) + 1) . ',$delete _'
-  endif
-  call winrestview(view)
-  return ''
-endfunction
-
-function! s:GoFormatter() abort
-  return executable('goimports') ? 'goimports'
-        \ : executable('gofmt') ? 'gofmt' : ''
-endfunction
-
-" goimports (sinon gofmt) à chaque enregistrement
-function! s:GoFmtOnSave() abort
-  let cmd = s:GoFormatter()
-  if !get(g:, 'go_fmt_on_save', 1) || empty(cmd)
-    return
-  endif
-  let err = s:FilterBuffer(cmd, 1)
-  if !empty(err)
-    " affiché après le message « written » de Vim, sinon il l'écraserait
-    let s:gofmt_err = 'gofmt : ' . err
-    call timer_start(10, function('s:ShowGoFmtErr'))
-  endif
-endfunction
-
-function! s:ShowGoFmtErr(...) abort
-  echohl WarningMsg | echomsg s:gofmt_err | echohl None
-endfunction
-
-function! s:ToggleGoFmt() abort
-  let g:go_fmt_on_save = !get(g:, 'go_fmt_on_save', 1)
-  echo 'gofmt à l''enregistrement : ' . (g:go_fmt_on_save ? 'activé' : 'désactivé')
-endfunction
-
-" Lance une commande depuis la racine du module et remplit la quickfix
-function! s:GoMake(cmd, titre) abort
-  silent! update
-  let root = s:GoRoot()
-  let cwd = getcwd()
-  let [mp, efm] = [&l:makeprg, &l:errorformat]
-  let &l:makeprg = a:cmd
-  let &l:errorformat = 'vet: %f:%l:%c: %m,%f:%l:%c: %m,%f:%l: %m,%-G%.%#'
-  try
-    execute 'lcd ' . fnameescape(root)
-    silent make!
-  finally
-    execute 'lcd ' . fnameescape(cwd)
-    let [&l:makeprg, &l:errorformat] = [mp, efm]
-  endtry
-  redraw!
-  call s:ResumeQuickfix(a:titre)
-endfunction
-
-function! s:GoLint() abort
-  if executable('golangci-lint')
-    call s:GoMake('golangci-lint run ./...', 'golangci-lint')
-  else
-    call s:GoMake('go vet ./...', 'go vet')
-  endif
-endfunction
-
-" Tests dans un terminal en bas. pkg = './...' pour tout, '.' pour le
-" package du fichier courant.
-function! s:GoTest(pkg) abort
-  silent! update
-  let dir = a:pkg ==# '.' ? expand('%:p:h') : s:GoRoot()
-  call s:NouveauTerminal('botright', dir, 'go test ' . a:pkg)
-endfunction
-
-" K : documentation (go doc) du mot sous le curseur, dans une bulle
-function! s:GoDoc() abort
-  let isk = &l:iskeyword
-  setlocal iskeyword+=.
-  let mot = expand('<cword>')
-  let &l:iskeyword = isk
-  let mot = substitute(mot, '^\.\+\|\.\+$', '', 'g')
-  if empty(mot)
-    return
-  endif
-  " depuis le dossier du fichier : Couleur, Partie.Jouer, fmt.Sprintf...
-  let out = systemlist('cd ' . shellescape(expand('%:p:h')) . ' && go doc '
-        \ . shellescape(mot) . ' 2>&1')
-  if exists('*popup_atcursor')
-    call popup_atcursor(out, {
-          \ 'title': ' go doc ' . mot . ' ',
-          \ 'border': [], 'padding': [0, 1, 0, 1],
-          \ 'borderchars': ['─', '│', '─', '│', '╭', '╮', '╯', '╰'],
-          \ 'maxheight': 25, 'maxwidth': 90, 'scrollbar': 1,
-          \ 'highlight': 'Pmenu', 'borderhighlight': ['PopupBorder'],
-          \ })
-  else
-    echo join(out, "\n")
-  endif
-endfunction
-
-" Mange l'espace qui a déclenché une abréviation (voir :help abbreviations)
-function! s:EatSpace() abort
-  let c = nr2char(getchar(0))
-  return c =~# '\s' ? '' : c
-endfunction
-
-function! s:GoBufferSetup() abort
-  nnoremap <buffer> <silent> K :call <SID>GoDoc()<CR>
-  " iferr + Espace : bloc if err != nil { return err }
-  inoreabbrev <buffer> <silent> iferr if err != nil {<CR>return err<CR>}<Up><End><C-R>=<SID>EatSpace()<CR>
-  augroup go_fmt_buffer
-    autocmd! * <buffer>
-    autocmd BufWritePre <buffer> call s:GoFmtOnSave()
-  augroup END
-endfunction
-
-command! GoBuild   call s:GoMake('go build ./...', 'go build')
-command! GoVet     call s:GoMake('go vet ./...', 'go vet')
-command! GoLint    call s:GoLint()
-command! GoTest    call s:GoTest('./...')
-command! GoTestPkg call s:GoTest('.')
-nnoremap <silent> <leader>cb :GoBuild<CR>
-nnoremap <silent> <leader>ct :GoTest<CR>
-nnoremap <silent> <leader>cT :GoTestPkg<CR>
-nnoremap <silent> <leader>uf :call <SID>ToggleGoFmt()<CR>
-
-" --------------------------------------------------------------
-" 7. Barre d'état (couleur selon le mode, branche git)
+" 4. Barre d'état (couleur selon le mode, branche git)
 " --------------------------------------------------------------
 let s:modes = {
       \ 'n': 'NORMAL', 'i': 'INSERT', 'R': 'REPLACE', 'v': 'VISUAL',
@@ -980,7 +525,7 @@ if exists('##ModeChanged')
 endif
 
 " --------------------------------------------------------------
-" 8. Mappings de base
+" 5. Mappings de base
 " --------------------------------------------------------------
 let mapleader = " "
 nnoremap <leader>w :w<CR>
@@ -1022,7 +567,7 @@ endfunction
 nnoremap <silent> <leader>i :call <SID>Reindent()<CR>
 
 " --------------------------------------------------------------
-" 9. Buffers et onglets
+" 6. Buffers et onglets
 " --------------------------------------------------------------
 " Barre du haut : les buffers à gauche, les onglets à droite (s'il y en a
 " plusieurs). Les buffers défilent pour toujours montrer le buffer courant.
@@ -1167,23 +712,25 @@ function! s:CloseOtherBuffers() abort
 endfunction
 nnoremap <silent> <leader>X :call <SID>CloseOtherBuffers()<CR>
 
-" Onglets (Espace+t…)
-nnoremap <silent> <leader>tn :tabnew<CR>
-nnoremap <silent> <leader>tc :tabclose<CR>
-nnoremap <silent> <leader>to :tab split<CR>
-nnoremap <silent> <leader>tO :tabonly<CR>
-nnoremap <silent> <leader>tl :tabnext<CR>
-nnoremap <silent> <leader>th :tabprevious<CR>
-nnoremap <silent> ]t :tabnext<CR>
-nnoremap <silent> [t :tabprevious<CR>
-nnoremap <silent> <leader>tL :silent! +tabmove<CR>
-nnoremap <silent> <leader>tH :silent! -tabmove<CR>
+" Onglets : Tab / Shift+Tab pour passer de l'un à l'autre, Espace+a…
+" pour le reste (« a » comme « autre onglet »). Dans un terminal, Tab et
+" Ctrl+I sont la même touche : le saut avant de la jumplist (Ctrl+I) passe
+" donc sur Ctrl+N ; Ctrl+O reste le saut arrière.
+nnoremap <silent> <Tab>   :tabnext<CR>
+nnoremap <silent> <S-Tab> :tabprevious<CR>
+nnoremap <C-n> <C-i>
+nnoremap <silent> <leader>an :tabnew<CR>
+nnoremap <silent> <leader>ac :tabclose<CR>
+nnoremap <silent> <leader>ao :tabonly<CR>
+nnoremap <silent> <leader>ab :tab split<CR>
+nnoremap <silent> <leader>ah :silent! -tabmove<CR>
+nnoremap <silent> <leader>al :silent! +tabmove<CR>
 for i in range(1, 9)
-  execute 'nnoremap <silent> <leader>t' . i . ' :silent! tabnext ' . i . '<CR>'
+  execute 'nnoremap <silent> <leader>a' . i . ' :silent! tabnext ' . i . '<CR>'
 endfor
 
 " --------------------------------------------------------------
-" 10. Fenêtres, terminal, explorateur
+" 7. Fenêtres, terminal, explorateur
 " --------------------------------------------------------------
 nnoremap <C-h> <C-w>h
 nnoremap <C-j> <C-w>j
@@ -1210,66 +757,13 @@ function! s:Zoom() abort
 endfunction
 nnoremap <silent> <leader>z :call <SID>Zoom()<CR>
 
-" Terminal : un nouveau terminal, hors de la barre des buffers, qui se
-" ferme quand le shell se termine. pos = 'botright', 'vertical' ou 'tab'.
-function! s:NouveauTerminal(pos, dir, ...) abort
-  let opts = {'cwd': a:dir, 'term_finish': 'close', 'term_kill': 'term',
-        \ 'curwin': 1}
-  let vide = -1
-  if a:pos ==# 'tab'
-    tabnew
-  elseif a:pos ==# 'vertical'
-    botright vnew
-  else
-    botright new
-    resize 12
-  endif
-  let vide = bufnr('%')
-  if a:0
-    " une commande (go test...) : la fenêtre reste ouverte pour lire
-    call remove(opts, 'term_finish')
-    let buf = term_start([&shell, '-c', a:1], opts)
-  else
-    let buf = term_start(&shell, opts)
-  endif
-  setlocal nobuflisted nonumber norelativenumber signcolumn=no nocursorline
-  " le buffer vide créé par new / tabnew ne doit pas traîner
-  if vide != buf && bufexists(vide) && empty(bufname(vide))
-        \ && !getbufvar(vide, '&modified')
-    silent! execute 'bwipeout ' . vide
-  endif
-  return buf
-endfunction
-
-function! s:DossierCourant() abort
-  let dir = expand('%:p:h')
-  return &buftype ==# '' && isdirectory(dir) ? dir : getcwd()
-endfunction
-
-" Espace+T : ouvre / ferme toujours le même terminal en bas
-function! s:BasculeTerminal() abort
-  let buf = get(g:, 'terminal_bas', -1)
-  let vivant = buf > 0 && bufexists(buf) && term_getstatus(buf) =~# 'running'
-  if vivant
-    let win = bufwinid(buf)
-    if win != -1
-      execute win_id2win(win) . 'hide'
-      return
-    endif
-    execute 'botright sbuffer ' . buf
-    resize 12
-    setlocal nobuflisted
-    if term_getstatus(buf) =~# 'normal'
-      call feedkeys('i', 'n')
-    endif
-    return
-  endif
-  let g:terminal_bas = s:NouveauTerminal('botright', s:DossierCourant())
-endfunction
-
-nnoremap <silent> <leader>T :call <SID>BasculeTerminal()<CR>
-nnoremap <silent> <leader>tv :call <SID>NouveauTerminal('vertical', <SID>DossierCourant())<CR>
-nnoremap <silent> <leader>tt :call <SID>NouveauTerminal('tab', <SID>DossierCourant())<CR>
+" Terminal (fonctions dans autoload/maconf.vim)
+"   Espace+t  ouvre / ferme toujours le même terminal en bas
+"   Espace+T  nouveau terminal en split vertical
+"   Espace+at nouveau terminal dans un onglet
+nnoremap <silent> <leader>t :call maconf#basculer_terminal()<CR>
+nnoremap <silent> <leader>T :call maconf#terminal('vertical', maconf#dossier())<CR>
+nnoremap <silent> <leader>at :call maconf#terminal('onglet', maconf#dossier())<CR>
 tnoremap <Esc><Esc> <C-w>N
 tnoremap <C-h> <C-w>h
 tnoremap <C-j> <C-w>j
@@ -1294,17 +788,34 @@ let g:netrw_browse_split = 4
 let g:netrw_list_hide = '\.o$,\.pyc$,__pycache__'
 
 " --------------------------------------------------------------
-" 11. Find (fichiers) et grep (texte)
+" 8. Find (fichiers) et grep (texte)
 " --------------------------------------------------------------
 set path=.,**
 set wildignore+=*/node_modules/*,*/.git/*,*/venv/*,*/.venv/*,*/__pycache__/*
 set wildignore+=*.o,*.a,*.so,*.pyc,*/bin/*,coverage.*
 
-nnoremap <leader>ff :find<Space>
-nnoremap <leader>fs :sfind<Space>
-nnoremap <leader>fv :vertical sfind<Space>
-nnoremap <leader>ft :tabfind<Space>
-nnoremap <leader>fr :browse oldfiles<CR>
+" Espace+f trouver · Espace+S en split · Espace+V en split vertical ·
+" Espace+F dans un onglet · Espace+r fichiers récents
+nnoremap <leader>f :find<Space>
+nnoremap <leader>S :sfind<Space>
+nnoremap <leader>V :vertical sfind<Space>
+nnoremap <leader>F :tabfind<Space>
+nnoremap <silent> <leader>r :call <SID>Recents()<CR>
+
+" Fichiers récents (v:oldfiles) : choisir un numéro
+function! s:Recents() abort
+  let fichiers = filter(copy(v:oldfiles),
+        \ 'filereadable(expand(v:val)) && v:val !~# "/\\.git/"')[:19]
+  if empty(fichiers)
+    call maconf#avertir('Aucun fichier récent')
+    return
+  endif
+  let choix = inputlist(['Fichiers récents :']
+        \ + map(copy(fichiers), '(v:key + 1) . ". " . fnamemodify(v:val, ":~:.")'))
+  if choix >= 1 && choix <= len(fichiers)
+    execute 'edit ' . fnameescape(expand(fichiers[choix - 1]))
+  endif
+endfunction
 
 if exists('+findfunc')
   let s:project_files = []
@@ -1375,25 +886,12 @@ function! s:Grep(texte, mode) abort
   " shellescape(…, 1) protège % et #, escape() protège | pour :grep
   execute 'silent grep! ' . options . ' -- ' . escape(shellescape(a:texte, 1), '|')
   redraw!
-  call s:ResumeQuickfix('grep « ' . a:texte . ' »')
+  call maconf#quickfix('grep « ' . a:texte . ' »')
 endfunction
 nnoremap <leader>g :silent grep!<Space>
 nnoremap <silent> <leader>G :call <SID>Grep(expand('<cword>'), 'mot')<CR>
 xnoremap <silent> <leader>g "zy:call <SID>Grep(@z, 'litteral')<CR>
 command! Todo call s:Grep('TODO|FIXME|XXX|HACK', 'regex')
-
-" Quickfix : s'ouvre seule s'il y a des résultats
-function! s:ResumeQuickfix(titre) abort
-  let n = len(filter(getqflist(), 'v:val.valid'))
-  if n
-    botright copen
-    wincmd p
-    echohl WarningMsg | echo a:titre . ' : ' . n . ' résultat(s) (]q / [q)' | echohl None
-  else
-    cclose
-    echo '✔ ' . a:titre . ' : rien à signaler'
-  endif
-endfunction
 
 augroup quickfix_auto
   autocmd!
@@ -1417,7 +915,7 @@ endfunction
 command! Ctags call s:Ctags()
 
 " --------------------------------------------------------------
-" 12. Code : commenter, formater, lancer, linter
+" 9. Édition : commenter, espaces de fin
 " --------------------------------------------------------------
 function! s:ToggleComment() range abort
   let parts = split(&commentstring, '%s', 1)
@@ -1459,96 +957,6 @@ xnoremap <silent> <leader>/ :call <SID>ToggleComment()<CR>
 nnoremap <silent> gcc :call <SID>ToggleComment()<CR>
 xnoremap <silent> gc :call <SID>ToggleComment()<CR>
 
-function! s:Format() abort
-  let cmd = ''
-  if &filetype ==# 'python'
-    if executable('ruff')
-      let cmd = 'ruff format -q --stdin-filename ' . shellescape(expand('%:p')) . ' -'
-    elseif executable('black')
-      let cmd = 'black -q -'
-    endif
-  elseif &filetype ==# 'c'
-    if executable('c_formatter_42')
-      let cmd = 'c_formatter_42'
-    elseif executable('clang-format')
-      let name = empty(expand('%:t')) ? 'a.c' : expand('%:t')
-      let cmd = 'clang-format --assume-filename=' . shellescape(name)
-    endif
-  elseif &filetype ==# 'go'
-    let cmd = s:GoFormatter()
-  endif
-  if empty(cmd)
-    echohl WarningMsg
-    echo 'Aucun formateur installé pour « ' . &filetype . ' » (voir README)'
-    echohl None
-    return
-  endif
-  let tick = b:changedtick
-  let err = s:FilterBuffer(cmd, 0)
-  if !empty(err)
-    echohl ErrorMsg | echo 'Formateur en erreur : ' . err | echohl None
-  elseif b:changedtick == tick
-    echo 'Déjà formaté'
-  endif
-endfunction
-command! Format call s:Format()
-nnoremap <silent> <leader>cf :call <SID>Format()<CR>
-
-function! s:Run(args) abort
-  if expand('%') ==# ''
-    echo 'Buffer sans nom'
-    return
-  endif
-  silent! update
-  let f = shellescape(expand('%:p'), 1)
-  let a = empty(a:args) ? '' : ' ' . a:args
-  if &filetype ==# 'python'
-    let cmd = 'python3 ' . f . a
-  elseif &filetype ==# 'c'
-    let cmd = 'cc -Wall -Wextra -Werror ' . f . ' -o /tmp/vim_run.out && /tmp/vim_run.out' . a
-  elseif &filetype ==# 'go'
-    " go run sur le package du fichier (tous ses fichiers, pas un seul)
-    let cmd = 'cd ' . shellescape(expand('%:p:h'), 1) . ' && go run .' . a
-  elseif &filetype ==# 'make'
-    let cmd = 'make -C ' . shellescape(expand('%:p:h'), 1) . a
-  else
-    echo 'Pas de commande de lancement pour « ' . &filetype . ' »'
-    return
-  endif
-  execute '!' . cmd
-endfunction
-command! -nargs=* Run call s:Run(<q-args>)
-nnoremap <silent> <leader>cr :Run<CR>
-
-function! s:Make() abort
-  if &filetype ==# 'go'
-    call s:GoLint()
-    return
-  endif
-  silent! update
-  let old = &l:makeprg
-  if &filetype ==# 'c' && filereadable('Makefile')
-    setlocal makeprg=make
-  endif
-  silent make!
-  let &l:makeprg = old
-  redraw!
-  call s:ResumeQuickfix('lint')
-endfunction
-command! Lint call s:Make()
-nnoremap <silent> <leader>cm :call <SID>Make()<CR>
-
-function! s:Norminette() abort
-  if !executable('norminette')
-    echohl WarningMsg | echo 'norminette introuvable' | echohl None
-    return
-  endif
-  silent! update
-  execute '!norminette ' . shellescape(expand('%:p'), 1)
-endfunction
-command! Norm call s:Norminette()
-nnoremap <silent> <leader>cn :Norm<CR>
-
 function! s:TrimTrailing() abort
   let view = winsaveview()
   keeppatterns silent %substitute/\s\+$//e
@@ -1558,7 +966,7 @@ command! Trim call s:TrimTrailing()
 nnoremap <silent> <leader>cw :call <SID>TrimTrailing()<CR>
 
 " --------------------------------------------------------------
-" 13. Revue de code : fichiers modifiés, diff contre git
+" 10. Revue de code : fichiers modifiés, diff contre git
 " --------------------------------------------------------------
 function! s:GitLines(args) abort
   if !executable('git')
@@ -1692,7 +1100,7 @@ nnoremap <silent> <leader>yp :call <SID>YankPath(0)<CR>
 nnoremap <silent> <leader>yl :call <SID>YankPath(1)<CR>
 
 " --------------------------------------------------------------
-" 14. Bascules (Espace + u + lettre) et aide
+" 11. Bascules (Espace + u + lettre) et aide
 " --------------------------------------------------------------
 nnoremap <silent> <leader>un :setlocal relativenumber!<CR>
 nnoremap <silent> <leader>uw :setlocal wrap!<CR>
@@ -1702,16 +1110,16 @@ nnoremap <silent> <leader>? :SynGroup<CR>
 
 " :Aide (ou Espace+H) : les raccourcis principaux dans une bulle
 let s:aide = [
+      \ 'Essentiel  Espace+f trouver   Espace+e explorateur   Espace+t terminal',
+      \ 'Onglets    Tab / Shift+Tab   Espace+a1..9   an nouveau  ac fermer  ab buffer  ah / al',
       \ 'Buffers    H / L   Espace+1..9   Espace+Espace dernier   Espace+x / X fermer',
-      \ 'Onglets    Espace+tn nouveau  tc fermer  to buffer en onglet  th / tl  tH / tL déplacer',
       \ 'Fenêtres   Ctrl+hjkl   Espace+- / Espace+| split   Espace+z zoom   Espace+= égaliser',
-      \ 'Terminal   Espace+T ouvrir/fermer   Espace+tv vertical   Espace+tt onglet   Échap Échap',
-      \ 'Find       Espace+ff  fs (split)  fv (vertical)  ft (onglet)  fr récents',
+      \ 'Find       Espace+S split  V vertical  F onglet  r récents   Terminal : T vertical  at onglet',
       \ 'Grep       Espace+g motif / sélection   Espace+G mot   ]q [q   Espace+co / cc',
-      \ 'Code       Espace+/ commenter  cf formater  cr lancer  cm linter  cw espaces',
-      \ 'Go         Espace+cb build  ct tests  cT tests du package  K doc  iferr  Espace+uf',
-      \ 'Git        Espace+oc modifiés  ob vs branche  od diff  oq fin diff  yl chemin:ligne',
-      \ 'Divers     Espace+e explorateur  Espace+s remplacer  Espace+? groupe de syntaxe',
+      \ 'Code       Espace+cm lint  cf format  cr run  cb build  ct test  cT tests du package',
+      \ 'Go         K doc  Espace+cs test sous le curseur  ca fichier ↔ _test.go  iferr  uf',
+      \ 'Édition    Espace+/ commenter   Espace+s remplacer   Espace+cw espaces   Ctrl+N saut avant',
+      \ 'Git        Espace+oc modifiés  ob vs branche  od diff  oq fin  yl chemin:ligne  ? syntaxe',
       \ ]
 
 " Ferme la bulle à la première vraie touche (ignore les codes du terminal)
@@ -1738,8 +1146,9 @@ command! Aide call s:Aide()
 nnoremap <silent> <leader>H :Aide<CR>
 
 " --------------------------------------------------------------
-" 15. Réglages locaux (propres à la machine, hors dépôt)
+" 12. Réglages locaux (propres à la machine, hors dépôt)
 " --------------------------------------------------------------
 if filereadable(expand('~/.vimrc.local'))
   source ~/.vimrc.local
 endif
+
