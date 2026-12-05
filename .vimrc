@@ -1,6 +1,8 @@
 " ==============================================================
-"  .vimrc : Python / C / C++ / Markdown / Makefile
+"  .vimrc : Go / Python / C / C++ / Markdown / Makefile / YAML
 "  Vim 9.1+ · aucun plugin requis · <leader> = Espace
+"  Go : gofmt/goimports à l'enregistrement, K = go doc,
+"       Espace+c… = lancer, compiler, linter, tester
 "  Palette de couleurs : dictionnaire s:c (section 2)
 " ==============================================================
 
@@ -91,7 +93,23 @@ let g:python_indent = {
 let g:c_syntax_for_h = 1        " les .h sont du C, pas du C++
 let c_space_errors = 1          " espaces de fin de ligne en rouge (norminette)
 let c_no_curly_error = 1
-let g:markdown_fenced_languages = ['python', 'c', 'cpp', 'sh', 'bash=sh', 'make', 'vim']
+let g:markdown_fenced_languages = ['go', 'python', 'c', 'cpp', 'sh', 'bash=sh',
+      \ 'make', 'vim', 'yaml', 'json', 'sql']
+
+" Go : options du fichier de syntaxe livré avec Vim (syntax/go.vim)
+let g:go_highlight_functions = 1             " nom des fonctions déclarées
+let g:go_highlight_function_calls = 1        " appels de fonction
+let g:go_highlight_function_parameters = 1   " paramètres et récepteurs
+let g:go_highlight_fields = 1                " champs : x.Champ
+let g:go_highlight_types = 1                 " type Nom struct, Nom{...}
+let g:go_highlight_operators = 1
+let g:go_highlight_extra_types = 1           " bytes.Buffer, io.Reader...
+let g:go_highlight_format_strings = 1        " %v, %d, %w dans les chaînes
+let g:go_highlight_build_constraints = 1     " //go:build
+let g:go_highlight_generate_tags = 1         " //go:generate
+let g:go_highlight_variable_declarations = 1 " x := ...
+let g:go_highlight_string_spellcheck = 0
+let g:go_fmt_on_save = 1                     " Espace+uf pour basculer
 
 " --------------------------------------------------------------
 " 2. Couleurs
@@ -163,6 +181,9 @@ let s:links = {
       \   'cOperator', 'cIncludeKw', 'cppStatement', 'cppAccess', 'cppModifier',
       \   'cppExceptions', 'cppStructure', 'cppCast', 'cppOperator',
       \   'makeStatement', 'makeSpecTarget', 'makePreCondit', 'makeDefine',
+      \   'goPackage', 'goImport', 'goVar', 'goConst', 'goDeclaration',
+      \   'goDeclType', 'goTypeDecl', 'goStatement', 'goConditional',
+      \   'goLabel', 'goRepeat', 'yamlBlockMappingKey',
       \ ],
       \ 'XFunction': [
       \   'Function',
@@ -170,10 +191,12 @@ let s:links = {
       \   'pythonDecorator', 'pythonDecoratorName', 'pyCall',
       \   'cCustomFunc', 'cppSTLfunction', 'makeTarget', 'gitcommitSummary',
       \   'markdownLinkText',
+      \   'goFunction', 'goFunctionCall',
       \ ],
       \ 'XVariable': [
       \   'Identifier',
       \   'pyVariable', 'pythonAttr', 'cVariable', 'makeIdent', 'netrwPlain',
+      \   'goVarDefs', 'goVarAssign', 'goField',
       \ ],
       \ 'XClass': [
       \   'Type',
@@ -182,6 +205,8 @@ let s:links = {
       \   'cUserType', 'cStructName', 'cppClassName', 'cppBase', 'cppCamel',
       \   'cppNamespaceQual', 'cppSTLtype', 'cppSTLnamespace', 'cppSTLexception',
       \   'cppSTLios', 'cppSTLiterator', 'cppType', 'gitcommitBranch',
+      \   'goType', 'goSignedInts', 'goUnsignedInts', 'goFloats', 'goComplexes',
+      \   'goExtraType', 'goTypeName', 'goTypeConstructor', 'goReceiverType',
       \ ],
       \ 'XString': [
       \   'String', 'Character',
@@ -189,29 +214,38 @@ let s:links = {
       \   'pythonBytes', 'pythonRawBytes', 'pythonQuotes', 'pythonTripleQuotes',
       \   'pythonDocstring', 'cIncluded', 'cIncludePath', 'makeString',
       \   'markdownCode', 'markdownCodeBlock',
+      \   'goString', 'goRawString', 'goImportString', 'goCharacter',
       \ ],
       \ 'XLiteral': [
       \   'Number', 'Float', 'Boolean', 'Constant',
       \   'pythonNumber', 'pythonFloat', 'pythonHexNumber', 'pythonOctNumber',
       \   'pythonBinNumber', 'pythonBoolean', 'pythonNone', 'pyBool', 'pyConstant',
       \   'cMacroConst', 'cppBoolean', 'markdownListMarker', 'markdownOrderedListMarker',
+      \   'goPredefinedIdentifiers', 'goBoolean',
       \ ],
       \ 'XComment': [
       \   'Comment', 'SpecialComment',
       \   'pythonComment', 'pythonDoctest', 'pythonDoctestValue',
       \   'gitcommitComment', 'markdownCodeDelimiter', 'markdownBlockquote',
       \   'markdownRule', 'markdownHeadingRule', 'mdTableRule',
+      \   'goComment', 'goBuildCommentStart',
       \ ],
       \ 'XOperator': [
       \   'Operator', 'Delimiter', 'pyOperator', 'cOpSym', 'mdPipe',
+      \   'goOperator', 'goPointerOperator', 'goVarArgs',
       \ ],
       \ 'XSelf': [
       \   'pySelf', 'pythonClassVar', 'cppSelf',
+      \   'goReceiverVar', 'goParamName',
       \ ],
       \ 'XSpecial': [
       \   'Special', 'SpecialChar', 'Tag', 'Debug',
       \   'pythonEscape', 'pythonStrFormat', 'pythonStrFormatting',
       \   'pythonStrTemplate', 'pyDunder', 'markdownEscape',
+      \   'goSpecialString', 'goFormatSpecifier', 'goEscapeOctal', 'goEscapeC',
+      \   'goEscapeX', 'goEscapeU', 'goEscapeBigU', 'goBuiltins',
+      \   'goGenerate', 'goGenerateVariables', 'goBuildKeyword',
+      \   'goBuildDirectives', 'goDirective',
       \ ],
       \ 'XNormal': [
       \   'makeCommands',
@@ -230,6 +264,8 @@ let s:links = {
       \ 'XChg': ['diffChanged'],
       \ 'XFile': ['diffFile', 'diffNewFile', 'diffOldFile'],
       \ 'XDir': ['netrwDir'],
+      \ 'XDocLink': ['goDocLink'],
+      \ 'XDocCode': ['goDocCode'],
       \ }
 
 function! s:Highlights() abort
@@ -261,6 +297,8 @@ function! s:Highlights() abort
   call s:Hi('XChg',      c.yellow)
   call s:Hi('XFile',     c.violet, 'NONE', 'bold')
   call s:Hi('XDir',      c.sky,    'NONE', 'bold')
+  call s:Hi('XDocLink',  c.sky,    'NONE', 'italic')
+  call s:Hi('XDocCode',  c.fg2,    'NONE', 'italic')
 
   for [target, names] in items(s:links)
     for name in names
@@ -289,6 +327,7 @@ function! s:Highlights() abort
   call s:Hi('StlMode',      c.bg,      c.violet, 'bold')
   call s:Hi('StlPos',       c.bg,      c.sky,    'bold')
   call s:Hi('StlWarn',      c.bg,      c.red,    'bold')
+  call s:Hi('StlBranch',    c.green,   c.bg2,    'bold')
   call s:Hi('TabLine',      c.fg2,     c.bg2)
   call s:Hi('TabLineSel',   c.bg,      c.sky,    'bold')
   call s:Hi('TabLineFill',  c.dim,     c.bg1)
@@ -349,7 +388,7 @@ silent! colorscheme default
 call s:Highlights()
 
 " --------------------------------------------------------------
-" 3. Syntaxe enrichie (Python / C / C++ / Markdown)
+" 3. Syntaxe enrichie (Go / Python / C / C++ / Markdown)
 " --------------------------------------------------------------
 function! s:PythonSyntax() abort
   silent! syntax clear pythonFunction
@@ -390,8 +429,18 @@ function! s:MarkdownSyntax() abort
   syntax match mdPipe      "[\x7c]"
 endfunction
 
+function! s:GoSyntax() abort
+  " Dans les commentaires : liens de doc [Nom], [pkg.Nom] et `code`
+  syntax match goDocLink +\[\*\=\%(\h\w*\.\)*\h\w*\]+ contained containedin=goComment
+  syntax match goDocCode +`[^`]\+`+ contained containedin=goComment
+  " Directives //go:embed, //go:noinline... (//go:build et //go:generate
+  " sont déjà gérées par syntax/go.vim)
+  syntax match goDirective +^//go:\%(build\|generate\)\@!\w\+.*$+
+endfunction
+
 augroup syntax_extras
   autocmd!
+  autocmd Syntax go       call s:GoSyntax()
   autocmd Syntax python   call s:PythonSyntax()
   autocmd Syntax c        call s:CSyntax(0)
   autocmd Syntax cpp      call s:CSyntax(1)
@@ -441,12 +490,305 @@ augroup filetype_settings
         \ cindent cinoptions=:0,l1,g0,t0,(0,W4
         \ colorcolumn=81 commentstring=//\ %s |
         \ call s:SetupMakeprg()
+  autocmd FileType go
+        \ setlocal noexpandtab tabstop=4 shiftwidth=4 softtabstop=0
+        \ colorcolumn=81 textwidth=80 formatoptions=cqrj
+        \ commentstring=//\ %s |
+        \ call s:GoBufferSetup()
+  autocmd FileType gomod,gowork setlocal noexpandtab tabstop=4 shiftwidth=4
+  autocmd FileType yaml
+        \ setlocal expandtab tabstop=2 shiftwidth=2 softtabstop=2
+        \ indentkeys-=0# indentkeys-=<:>
+  autocmd FileType json setlocal expandtab tabstop=2 shiftwidth=2 softtabstop=2
   autocmd FileType make setlocal noexpandtab tabstop=8 shiftwidth=8 softtabstop=0
   autocmd FileType markdown
         \ setlocal spell wrap linebreak tabstop=2 shiftwidth=2 softtabstop=2
   autocmd FileType gitcommit
         \ setlocal spell textwidth=72 colorcolumn=51,73
 augroup END
+
+" --------------------------------------------------------------
+" 4 bis. Go
+" --------------------------------------------------------------
+" Racine du module : le dossier qui contient go.mod (sinon celui du fichier)
+function! s:GoRoot() abort
+  let mod = findfile('go.mod', expand('%:p:h') . ';')
+  return empty(mod) ? expand('%:p:h') : fnamemodify(mod, ':p:h')
+endfunction
+
+" Passe le buffer dans un filtre (gofmt, black...). Ne touche à rien en cas
+" d'erreur ; renvoie le message d'erreur, ou '' si tout va bien.
+function! s:FilterBuffer(cmd, join_undo) abort
+  let before = getline(1, '$')
+  let out = systemlist(a:cmd, before)
+  if v:shell_error
+    return substitute(get(out, 0, 'erreur inconnue'), '^<standard input>', 'ligne', '')
+  endif
+  if out ==# before
+    return ''
+  endif
+  let view = winsaveview()
+  if a:join_undo
+    silent! undojoin
+  endif
+  call setline(1, out)
+  if line('$') > len(out)
+    silent execute (len(out) + 1) . ',$delete _'
+  endif
+  call winrestview(view)
+  return ''
+endfunction
+
+function! s:GoFormatter() abort
+  return executable('goimports') ? 'goimports'
+        \ : executable('gofmt') ? 'gofmt' : ''
+endfunction
+
+" gofmt (ou goimports) à chaque enregistrement
+function! s:GoFmtOnSave() abort
+  let cmd = s:GoFormatter()
+  if !get(g:, 'go_fmt_on_save', 1) || empty(cmd)
+    return
+  endif
+  let err = s:FilterBuffer(cmd, 1)
+  if !empty(err)
+    " affiché après le message « written » de Vim, sinon il l'écraserait
+    let s:gofmt_err = 'gofmt : ' . err
+    call timer_start(10, function('s:ShowGoFmtErr'))
+  endif
+endfunction
+
+function! s:ShowGoFmtErr(...) abort
+  echohl WarningMsg | echomsg s:gofmt_err | echohl None
+endfunction
+
+function! s:ToggleGoFmt() abort
+  let g:go_fmt_on_save = !get(g:, 'go_fmt_on_save', 1)
+  echo 'gofmt à l''enregistrement : ' . (g:go_fmt_on_save ? 'activé' : 'désactivé')
+endfunction
+
+" Lance une commande Go depuis la racine du module et remplit la quickfix
+function! s:GoMake(cmd, titre) abort
+  silent! update
+  let root = s:GoRoot()
+  let cwd = getcwd()
+  let [mp, efm] = [&l:makeprg, &l:errorformat]
+  let &l:makeprg = a:cmd
+  let &l:errorformat = 'vet: %f:%l:%c: %m,%f:%l:%c: %m,%f:%l: %m,%-G%.%#'
+  try
+    execute 'lcd ' . fnameescape(root)
+    silent make!
+  finally
+    execute 'lcd ' . fnameescape(cwd)
+    let [&l:makeprg, &l:errorformat] = [mp, efm]
+  endtry
+  redraw!
+  let n = len(filter(getqflist(), 'v:val.valid'))
+  if n
+    copen
+    wincmd p
+    echohl WarningMsg | echo a:titre . ' : ' . n . ' problème(s) (]q / [q)' | echohl None
+  else
+    cclose
+    echo '✔ ' . a:titre . ' : aucun problème'
+  endif
+endfunction
+
+function! s:GoLint() abort
+  if executable('golangci-lint')
+    call s:GoMake('golangci-lint run ./...', 'golangci-lint')
+  else
+    call s:GoMake('go vet ./...', 'go vet')
+  endif
+endfunction
+
+" Tests dans un terminal en bas (la sortie des tests est trop riche pour
+" la quickfix). pkg = './...' pour tout, '.' pour le package courant.
+function! s:GoTest(pkg) abort
+  silent! update
+  let dir = a:pkg ==# '.' ? expand('%:p:h') : s:GoRoot()
+  execute 'botright terminal ++rows=14 ++shell cd ' . shellescape(dir)
+        \ . ' && go test ' . a:pkg
+endfunction
+
+" K : documentation (go doc) du mot sous le curseur, dans une bulle
+function! s:GoDoc() abort
+  let isk = &l:iskeyword
+  setlocal iskeyword+=.
+  let mot = expand('<cword>')
+  let &l:iskeyword = isk
+  let mot = substitute(mot, '^\.\+\|\.\+$', '', 'g')
+  if empty(mot)
+    return
+  endif
+  " depuis le dossier du fichier : Couleur, Partie.Jouer, fmt.Sprintf...
+  let out = systemlist('cd ' . shellescape(expand('%:p:h')) . ' && go doc '
+        \ . shellescape(mot) . ' 2>&1')
+  if exists('*popup_atcursor')
+    call popup_atcursor(out, {
+          \ 'title': ' go doc ' . mot . ' ',
+          \ 'border': [], 'padding': [0, 1, 0, 1],
+          \ 'borderchars': ['─', '│', '─', '│', '╭', '╮', '╯', '╰'],
+          \ 'maxheight': 25, 'maxwidth': 90, 'scrollbar': 1,
+          \ 'highlight': 'Pmenu', 'borderhighlight': ['Comment'],
+          \ })
+  else
+    echo join(out, "\n")
+  endif
+endfunction
+
+" Récepteur et paramètres : même couleur (bleu italique) dans tout le corps
+" de la fonction que dans sa signature. Ne colore ni les commentaires, ni
+" les chaînes, ni les champs (x.c).
+let s:go_pas_locaux = ['goComment', 'goString', 'goRawString', 'goCharacter',
+      \ 'goDocLink', 'goDocCode', 'goImportString', 'goFormatSpecifier']
+
+" Noms déclarés dans une liste de paramètres "a, b int, c string"
+function! s:GoNomsParams(liste) abort
+  let items = []
+  let [prof, debut] = [0, 0]
+  for i in range(len(a:liste))
+    let ch = a:liste[i]
+    if ch =~# '[([{]'
+      let prof += 1
+    elseif ch =~# '[)\]}]'
+      let prof -= 1
+    elseif ch ==# ',' && prof == 0
+      call add(items, trim(a:liste[debut : i - 1]))
+      let debut = i + 1
+    endif
+  endfor
+  call add(items, trim(a:liste[debut :]))
+  call filter(items, '!empty(v:val)')
+  " sans aucun "nom type", la liste ne contient que des types : pas de noms
+  if empty(filter(copy(items), 'v:val =~# ''^\h\w*\s\+\S'''))
+    return []
+  endif
+  return filter(map(items, 'matchstr(v:val, ''^\h\w*'')'), 'v:val !=# "_"')
+endfunction
+
+" Contenu de la parenthèse qui commence à l'indice i de s
+function! s:GoParenthese(s, i) abort
+  let prof = 0
+  for j in range(a:i, len(a:s) - 1)
+    if a:s[j] ==# '('
+      let prof += 1
+    elseif a:s[j] ==# ')'
+      let prof -= 1
+      if prof == 0
+        return [a:s[a:i + 1 : j - 1], j + 1]
+      endif
+    endif
+  endfor
+  return ['', -1]
+endfunction
+
+function! s:GoLocaux() abort
+  if &filetype !=# 'go' || line('$') > 5000
+    return
+  endif
+  if get(w:, 'go_locaux_tick', -1) == b:changedtick
+        \ && get(w:, 'go_locaux_buf', -1) == bufnr('%')
+    return
+  endif
+  for id in get(w:, 'go_locaux_ids', [])
+    silent! call matchdelete(id)
+  endfor
+  let w:go_locaux_ids = []
+  let w:go_locaux_tick = b:changedtick
+  let w:go_locaux_buf = bufnr('%')
+  let positions = []
+  let l = 1
+  let fin = line('$')
+  while l <= fin
+    if getline(l) !~# '^func\>'
+      let l += 1
+      continue
+    endif
+    " signature : de "func" jusqu'à la ligne qui ouvre le corps
+    let s = l
+    while s < fin && getline(s) !~# '[{}]\s*$'
+      let s += 1
+    endwhile
+    let sig = join(getline(l, s), ' ')
+    " corps : gofmt ferme toujours une fonction par "}" en colonne 1
+    " (ou sur la même ligne pour une fonction d'une ligne)
+    let e = s
+    if getline(s) !~# '}\s*$'
+      while e < fin && getline(e) !~# '^}'
+        let e += 1
+      endwhile
+    endif
+    let noms = []
+    let i = matchend(sig, '^func\s*')
+    if sig[i] ==# '('
+      let [recv, i] = s:GoParenthese(sig, i)
+      call extend(noms, s:GoNomsParams(recv))
+    endif
+    let i = match(sig, '(', i)
+    if i >= 0
+      let [params, i] = s:GoParenthese(sig, i)
+      call extend(noms, s:GoNomsParams(params))
+      " résultats nommés : (n int, err error)
+      let j = matchend(sig, '^\s*(', i)
+      if j >= 0
+        call extend(noms, s:GoNomsParams(s:GoParenthese(sig, j - 1)[0]))
+      endif
+    endif
+    for nom in uniq(sort(noms))
+      let motif = '\C\<' . nom . '\>'
+      for lnum in range(l, e)
+        let texte = getline(lnum)
+        let [_, deb, fin_m] = matchstrpos(texte, motif)
+        while deb >= 0
+          " ni x.c (champ), ni {c: 1} (clé de littéral)
+          if (deb == 0 || texte[deb - 1] !=# '.')
+                \ && texte[fin_m :] !~# '^\s*:\%([^=]\|$\)'
+                \ && index(s:go_pas_locaux,
+                \          synIDattr(synID(lnum, deb + 1, 0), 'name')) < 0
+            call add(positions, [lnum, deb + 1, fin_m - deb])
+          endif
+          let [_, deb, fin_m] = matchstrpos(texte, motif, fin_m)
+        endwhile
+      endfor
+    endfor
+    let l = e + 1
+  endwhile
+  " priorité -1 : la surbrillance de recherche reste au-dessus
+  while !empty(positions)
+    call add(w:go_locaux_ids, matchaddpos('XSelf', positions[:7], -1))
+    let positions = positions[8:]
+  endwhile
+endfunction
+
+" Mange l'espace qui a déclenché une abréviation (voir :help abbreviations)
+function! s:EatSpace() abort
+  let c = nr2char(getchar(0))
+  return c =~# '\s' ? '' : c
+endfunction
+
+function! s:GoBufferSetup() abort
+  nnoremap <buffer> <silent> K :call <SID>GoDoc()<CR>
+  " iferr + Espace : bloc if err != nil { return err }
+  inoreabbrev <buffer> <silent> iferr if err != nil {<CR>return err<CR>}<Up><End><C-R>=<SID>EatSpace()<CR>
+  augroup go_fmt_buffer
+    autocmd! * <buffer>
+    autocmd BufWritePre <buffer> call s:GoFmtOnSave()
+    autocmd BufWinEnter,WinEnter,TextChanged,InsertLeave <buffer>
+          \ call s:GoLocaux()
+  augroup END
+  call s:GoLocaux()
+endfunction
+
+command! GoBuild call s:GoMake('go build ./...', 'go build')
+command! GoVet   call s:GoMake('go vet ./...', 'go vet')
+command! GoLint  call s:GoLint()
+command! GoTest  call s:GoTest('./...')
+command! GoTestPkg call s:GoTest('.')
+nnoremap <silent> <leader>cb :GoBuild<CR>
+nnoremap <silent> <leader>ct :GoTest<CR>
+nnoremap <silent> <leader>cT :GoTestPkg<CR>
+nnoremap <silent> <leader>uf :call <SID>ToggleGoFmt()<CR>
 
 augroup active_cursorline
   autocmd!
@@ -497,11 +839,34 @@ function! StlWarn() abort
   return b:stl_warn
 endfunction
 
+" Branche git du fichier, recalculée en entrant dans le buffer, au retour
+" du focus et après une commande :! (git switch...)
+function! s:UpdateBranch() abort
+  if &buftype !=# '' || !executable('git')
+    let b:git_branch = ''
+    return
+  endif
+  let dir = expand('%:p:h')
+  let out = isdirectory(dir)
+        \ ? systemlist('git -C ' . shellescape(dir) . ' branch --show-current 2>/dev/null')
+        \ : []
+  let b:git_branch = v:shell_error || empty(out) ? '' : out[0]
+endfunction
+augroup git_branch
+  autocmd!
+  autocmd BufEnter,FocusGained,ShellCmdPost * call s:UpdateBranch()
+augroup END
+
+function! StlBranch() abort
+  let b = get(b:, 'git_branch', '')
+  return empty(b) ? '' : ' ⎇ ' . b . ' '
+endfunction
+
 function! StatusLine() abort
   if g:statusline_winid != win_getid()
     return ' %f %m%=%l:%c '
   endif
-  let left = '%#StlMode# %{StlMode()} %#StatusLine# %f %m%r%h%w'
+  let left = '%#StlMode# %{StlMode()} %#StlBranch#%{StlBranch()}%#StatusLine# %f %m%r%h%w'
   let right = '%=%{&filetype} │ %{&fileencoding !=# "" ? &fileencoding : &encoding}'
         \ . ' │ %{&fileformat} %#StlWarn#%{StlWarn()}%#StlPos# %l:%c  %p%% '
   return left . right
@@ -733,7 +1098,7 @@ let g:netrw_browse_split = 4
 " 9. Recherche de fichiers (:find flou) et de texte (:grep)
 " --------------------------------------------------------------
 set path+=**
-set wildignore+=*/node_modules/*,*/.git/*,*/venv/*,*.o,*.pyc
+set wildignore+=*/node_modules/*,*/.git/*,*/venv/*,*.o,*.pyc,*/bin/*,coverage.*
 nnoremap <leader>f :find<Space>
 if exists('+findfunc')
   let s:project_files = []
@@ -875,6 +1240,8 @@ function! s:Format() abort
       let name = empty(expand('%:t')) ? 'a.cpp' : expand('%:t')
       let cmd = 'clang-format --assume-filename=' . shellescape(name)
     endif
+  elseif &filetype ==# 'go'
+    let cmd = s:GoFormatter()
   endif
   if empty(cmd)
     echohl WarningMsg
@@ -882,22 +1249,13 @@ function! s:Format() abort
     echohl None
     return
   endif
-  let before = getline(1, '$')
-  let out = systemlist(cmd, before)
-  if v:shell_error
-    echohl ErrorMsg | echo 'Formateur en erreur : ' . get(out, 0, '') | echohl None
-    return
-  endif
-  if out ==# before
+  let tick = b:changedtick
+  let err = s:FilterBuffer(cmd, 0)
+  if !empty(err)
+    echohl ErrorMsg | echo 'Formateur en erreur : ' . err | echohl None
+  elseif b:changedtick == tick
     echo 'Déjà formaté'
-    return
   endif
-  let view = winsaveview()
-  call setline(1, out)
-  if line('$') > len(out)
-    silent execute (len(out) + 1) . ',$delete _'
-  endif
-  call winrestview(view)
 endfunction
 command! Format call s:Format()
 nnoremap <silent> <leader>cf :call <SID>Format()<CR>
@@ -909,7 +1267,7 @@ function! s:Run(args) abort
   endif
   silent! update
   let f = shellescape(expand('%:p'), 1)
-  let a = empty(a:args) ? '' : ' ' . a:args
+  let a = empty(a:args) ? '' : ' ' . a:a
   if &filetype ==# 'python'
     let cmd = 'python3 ' . f . a
   elseif &filetype ==# 'c'
@@ -918,6 +1276,9 @@ function! s:Run(args) abort
     let cmd = 'c++ -std=c++17 -Wall -Wextra -Werror ' . f . ' -o /tmp/vim_run.out && /tmp/vim_run.out' . a
   elseif &filetype ==# 'sh'
     let cmd = 'bash ' . f . a
+  elseif &filetype ==# 'go'
+    " go run sur le package du fichier (tous ses fichiers, pas un seul)
+    let cmd = 'cd ' . shellescape(expand('%:p:h'), 1) . ' && go run .' . a
   else
     echo 'Pas de commande de lancement pour « ' . &filetype . ' »'
     return
@@ -928,6 +1289,10 @@ command! -nargs=* Run call s:Run(<q-args>)
 nnoremap <silent> <leader>cr :Run<CR>
 
 function! s:Make() abort
+  if &filetype ==# 'go'
+    call s:GoLint()
+    return
+  endif
   silent! update
   let old = &l:makeprg
   if &filetype =~# '^c\(pp\)\=$' && filereadable('Makefile')
@@ -935,7 +1300,7 @@ function! s:Make() abort
   endif
   silent make
   let &l:makeprg = old
-  redraw!
+  draw!
   let n = len(filter(getqflist(), 'v:val.valid'))
   echo n ? n . ' problème(s), voir la liste (]q / [q)' : '✔ aucun problème'
 endfunction
@@ -951,7 +1316,7 @@ function! s:TrimTrailing() abort
   call winrestview(view)
 endfunction
 command! Trim call s:TrimTrailing()
-nnoremap <silent> <leader>cw :call <SID>TrimTrailing()<CR>
+nnoremap <silent> <leader>cw :call <SID>Trailing()<CR>
 
 " --------------------------------------------------------------
 " 11. Code review : ouvrir plusieurs fichiers, diff contre git
@@ -979,7 +1344,7 @@ function! s:OpenFiles(files) abort
     echohl WarningMsg | echo 'Aucun fichier à ouvrir' | echohl None
     return
   endif
-  if len(files) > 50
+  if le(files) > 50
         \ && confirm(len(files) . ' fichiers, tous les ouvrir ?', "&Oui\n&Non", 2) != 1
     return
   endif
@@ -1013,8 +1378,7 @@ function! s:OpenChanged(...) abort
     echohl ErrorMsg | echo 'Pas un dépôt git' | echohl None
     return
   endif
-  let range = base ==# 'HEAD' ? 'HEAD' : base . '...HEAD'
-  let files = []
+  let range = base ==# 'HEAD' ? 'HEAD' : base . '...HEAD' let files = []
   let items = []
   for line in s:GitLines('diff --name-status --diff-filter=d ' . shellescape(range))
     let f = split(line, "\t")
@@ -1031,7 +1395,7 @@ function! s:OpenChanged(...) abort
   call setqflist([], ' ', {'title': 'Modifié vs ' . base, 'items': items})
   call s:OpenFiles(files)
 endfunction
-command! -nargs=? -complete=custom,s:GitRefs OpnChanged call s:OpenChanged(<q-args>)
+command! -nargs=? -complete=custom,s:GitRefs OpenChanged call s:OpenChanged(<q-args>)
 
 function! s:DiffEnd() abort
   for w in reverse(range(1, winnr('$')))
@@ -1047,7 +1411,7 @@ function! s:DiffBase(...) abort
   if expand('%') ==# ''
     echo 'Buffer sans nom'
     return
-  endif
+  edif
   call s:DiffEnd()
   let rel = fnamemodify(expand('%:p'), ':.')
   let lines = systemlist('git show ' . shellescape(ref . ':./' . rel))
@@ -1069,7 +1433,7 @@ function! s:DiffBase(...) abort
   diffthis
   wincmd p
 endfunction
-command! -nargs=? -complete=custom,s:GitRefs DiffBase call s:DiffBase(<q-as>)
+command! -nargs=? -complete=custom,s:GitRefs DiffBase call s:DiffBase(<q-args>)
 command! DiffEnd call s:DiffEnd()
 
 nnoremap <silent> <leader>oa :OpenAll<CR>
@@ -1084,17 +1448,52 @@ function! s:YankPath(with_line) abort
   call setreg(has('clipboard') ? '+' : '"', p)
   echo 'Copié : ' . p
 endfunction
-nnoremap <silent> <leader>yp :call <SIDYankPath(0)<CR>
+nnoremap <silent> <leader>yp :call <SID>YankPath(0)<CR>
 nnoremap <silent> <leader>yl :call <SID>YankPath(1)<CR>
 
 " --------------------------------------------------------------
 " 12. Bascules (Espace + u + lettre) et aide
 " --------------------------------------------------------------
 nnoremap <silent> <leader>un :setlocal relativenumber!<CR>
-nnoremap <silent> <leader>uw :setlocal wrap!<CR>
+nnoremap <silent> <leader>uw :setlocal wrap!<C>
 nnoremap <silent> <leader>us :setlocal spell!<CR>
 nnoremap <silent> <leader>ul :setlocal list!<CR>
 nnoremap <silent> <leader>? :SynGroup<CR>
+
+" :Aide (ou Espace+H) : les raccourcis principaux dans une bulle
+let s:aide = [
+      \ 'Fichiers   Espace+f trouver   Espace+g chercher   Espace+e explorateur',
+      \ 'Buffers    H / L précédent/suivant   Espace+1..9   Espace+x fermer',
+      \ 'Édition    Espace+/ commenter   Espace+s remplacer   Espace+cw espaces',
+      \ 'Code       Espace+cf formater   Ese+cr lancer   Espace+cm linter',
+      \ 'Go         Espace+cb go build   Espace+ct tests   Espace+cT tests du package',
+      \ '           K go doc   iferr+Espace   Espace+uf gofmt auto on/off',
+      \ 'Quickfix   ]q / [q suivant/précédent   Espace+co / Espace+cc',
+      \ 'Git        Espace+oc fichiers modifiés   Espace+od diff   Espace+oq fin',
+      \ 'Divers     Espace+t terminal   Espace+? groupe de syntaxe sous le curseur',
+      \ ]
+" Ferme la bulle à la première vraie touche (ignore les codes du terminal)
+function! s:AideFiltre(id, key) abort
+  if a:key[0] ==# "\x80"
+    return 0
+  endif
+  call popup_close(a:id)
+  return 1
+endfunction
+
+function! s:Aide() abort
+  if exists('*popup_create')
+    call popup_create(s:aide, {'title': ' Raccourcis (une touche pour fermer) ',
+          \ 'pos': 'center', 'border': [], 'padding': [0, 1, 0, 1],
+          \ 'borderchars': ['─', '│', '─', '│', '╭', '╮', '╯', '╰'],
+          \ 'highlight': 'Pmenu', 'borderhighlight': ['Comment'],
+          \ 'mapping': 0, 'filter': function('s:AideFiltre')})
+  else
+    echo join(s:aide, "\n")
+  endif
+endfunction
+command! Aide call s:Aide()
+nnoremap <silent> <leader>H :Aide<CR>
 
 " --------------------------------------------------------------
 " 13. Réglages locaux (machine-spécifiques, hors dépôt)
