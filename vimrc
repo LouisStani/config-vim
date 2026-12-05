@@ -25,7 +25,17 @@ set history=1000
 set backspace=indent,eol,start
 set autoread
 set updatetime=250
-set timeoutlen=500 ttimeoutlen=10 " pas de latence sur Echap
+" Séquences du terminal (clics, focus) : ne jamais les voir s'afficher
+set timeoutlen=500 ttimeoutlen=100
+
+" 1. Souris : protocole SGR, que Vim reconnaît sans ambiguïté
+if has('mouse_sgr')
+  set ttymouse=sgr
+endif
+
+" 2. Focus : le terminal n'envoie plus rien quand tu changes de fenêtre
+let &t_fe = ''
+let &t_fd = ''
 set nrformats-=octal
 set mouse=a
 if has('clipboard')
