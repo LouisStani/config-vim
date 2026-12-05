@@ -1,143 +1,176 @@
-# Configuration Vim — Go / Python / C / C++ / Markdown / Makefile / YAML
+# Configuration Vim — C / Python / Go / Makefile
 
-Configuration Vim autonome (**zéro plugin externe**), pensée pour le développement rapide, le Go, la norme 42 (C) et la revue de code Git.
-La touche `<leader>` est mappée sur **Espace**. `Espace + H` affiche les raccourcis principaux dans une bulle.
+Configuration Vim autonome : **zéro plugin, zéro installation requise**. Elle ne s'appuie que sur les fichiers de syntaxe et d'indentation livrés avec Vim 9.1.
+La touche `<leader>` est **Espace**. `Espace + H` affiche les raccourcis principaux dans une bulle.
 
 ## Installation
 
-1. Placer le fichier de configuration à la racine du dossier personnel :
-   `cp .vimrc ~/.vimrc`
-2. Lancer Vim (`vim`). Le dossier `~/.vim/undodir` (historique persistant) est créé automatiquement au premier démarrage.
-3. *(Optionnel)* Outils CLI recommandés pour tirer parti de toutes les commandes :
-   * **Recherche rapide :** `ripgrep` (`rg`) et `universal-ctags` (`ctags`)
-   * **Go :** `gofmt` (fourni avec Go), `goimports` (`go install golang.org/x/tools/cmd/goimports@latest`), `golangci-lint`
-   * **Python :** `ruff` (ou `flake8` + `black`)
-   * **C / C++ :** `cc`, `c++`, `clang-format`, `c_formatter_42`, `norminette`
+1. Copier le fichier en `~/.vimrc` (sauvegarde l'ancien avant) :
+   ```sh
+   cp ~/.vimrc ~/.vimrc.bak 2>/dev/null
+   cp vimrc ~/.vimrc
+   ```
+2. Lancer `vim`. Le dossier `~/.vim/undodir` (historique d'annulation persistant) est créé au premier démarrage.
 
-> Le fichier doit avoir des fins de ligne Unix (LF). Avec des fins de ligne Windows (CRLF), Vim affiche des dizaines d'erreurs au démarrage. Pour corriger : `sed -i 's/\r$//' ~/.vimrc`
+Le fichier doit garder des fins de ligne Unix (LF). En cas de dizaines d'erreurs au démarrage, c'est probablement des fins de ligne Windows : `sed -i 's/\r$//' ~/.vimrc`.
+
+## Outils facultatifs
+
+Tout fonctionne sans eux ; s'ils sont installés, la config les utilise automatiquement.
+
+| Langage | Outil | Sert à | Sans l'outil |
+| :--- | :--- | :--- | :--- |
+| Go | `goimports` | formatage + imports à l'enregistrement | `gofmt` (fourni avec Go) |
+| Go | `golangci-lint` | `Espace + cm` | `go vet` (fourni avec Go) |
+| Python | `ruff` ou `black` | `Espace + cf` | message « aucun formateur » |
+| Python | `ruff` ou `flake8` | `Espace + cm` | `python3 -m py_compile` (erreurs de syntaxe) |
+| C | `c_formatter_42` ou `clang-format` | `Espace + cf` | message « aucun formateur » |
+| C | `norminette` | `:Norm` | message « introuvable » |
+| Tous | `ripgrep` (`rg`) | find et grep plus rapides | `glob` et `grep -rnI` |
+| Tous | `universal-ctags` | `:Ctags`, `Ctrl + ]` | message « introuvable » |
 
 ---
 
 ## Palette syntaxique
 
+Même signification dans les trois langages.
+
 | Élément | Couleur | Exemples |
 | :--- | :--- | :--- |
-| **Mots-clés & contrôle** | Violet (`#c792ea`) | `return`, `for`, `if`, `func`, `package`, `import`, `#include`, `struct` |
-| **Fonctions & appels** | Jaune (`#ffd866`) | `func Jouer()`, `fmt.Println()`, `def ma_fonc()`, `malloc()`, décorateurs |
-| **Variables & attributs** | Bleu ciel (`#82d4ff`) | `ma_var`, `x := ...`, `obj.attr`, `p.Champ` |
-| **Types & classes** | Vert (`#5af78e`) | `type Carte struct`, `uint8`, `error`, `class Enfant(Parent):`, `t_list`, `std::vector` |
-| **Chaînes & docstrings** | Orange (`#ffab70`) | `"texte"`, `` `brut` ``, `f"..."`, `"""doc"""`, chemins `#include` |
-| **Nombres & constantes** | Rose (`#ff7eb6`) | `42`, `3.14`, `true`, `nil`, `iota`, `None`, `MAX_SIZE` |
-| **Spécial** | Cyan (`#56e0e0`) | `%v` `%d` `%w`, `\n`, builtins Go (`len`, `append`), `//go:embed` |
-| **Contexte objet** | Bleu italique (`#6cb6ff`) | `self`, `cls`, `this` ; en Go, le récepteur, les paramètres et les résultats nommés, dans la signature **et dans tout le corps de la fonction** |
-| **Commentaires** | Gris bleuté italique | `// commentaire`, `# commentaire`, `/* bloc */` |
-| **Doc Go dans les commentaires** | Bleu ciel / gris italique | liens `[Couleur]`, `[game.Partie]`, `` `code` `` |
+| Mots-clés, contrôle | Violet `#c792ea` | `if`, `return`, `func`, `def`, `package`, `#include` |
+| Fonctions et appels | Jaune `#ffd866` | `func Jouer()`, `fmt.Sprintf()`, `def f()`, `printf()` |
+| Variables, attributs, champs | Bleu ciel `#82d4ff` | `x := 1`, `obj.attr`, `p.Champ` |
+| Types, classes, structs | Vert `#5af78e` | `uint8`, `type Carte struct`, `t_list`, `class A(B)` |
+| Chaînes, docstrings | Orange `#ffab70` | `"texte"`, `` `brut` ``, `"""doc"""`, `<stdio.h>` |
+| Nombres, constantes | Rose `#ff7eb6` | `42`, `true`, `nil`, `None`, `NULL`, `iota`, `MAX_SIZE` |
+| Spécial | Cyan `#56e0e0` | `%d`, `%v`, `%w`, `\n`, `len`, `print`, `//go:embed` |
+| Paramètres et contexte objet | Bleu italique `#6cb6ff` | `self`, `cls`, récepteur et paramètres, **dans la signature et dans tout le corps de la fonction** |
+| Commentaires | Gris bleuté italique | `// …`, `# …`, `/* … */` ; en Go, `[Lien]` et `` `code` `` ressortent légèrement |
 
 ---
 
-## Tableau des raccourcis et commandes
+## Raccourcis
 
-### Fichiers, buffers et fenêtres
+### Buffers
 
-| Raccourci | Commande | Action |
-| :--- | :--- | :--- |
-| `Espace + w` | `:w` | Sauvegarder le fichier |
-| `Espace + q` | `:q` | Quitter la fenêtre courante |
-| `Espace + e` | `:Lexplore` | Ouvrir / fermer l'explorateur latéral |
-| `-` | `:Explore` | Ouvrir l'explorateur dans le dossier courant |
-| `H` / `L` | `:bprev` / `:bnext` | Buffer précédent / suivant (barre du haut) |
-| `]t` / `[t` | `:tabnext` / `:tabprev` | Onglet Vim suivant / précédent |
-| `Espace + tn` / `tc` | `:tabnew` / `:tabclose` | Nouvel onglet Vim / fermer l'onglet courant |
-| `Espace + 1..9` | `:call GoToBuffer(n)` | Aller directement au buffer n° 1 à 9 |
-| `Espace + Espace` | `:buffer #` | Basculer sur le dernier buffer consulté |
-| `Espace + x` | `:call CloseBuffer()` | Fermer le buffer actuel sans casser le layout |
-| `Espace + X` | `:call CloseOtherBuffers()` | Fermer tous les autres buffers non modifiés |
-| `Ctrl + h/j/k/l` | `<C-w>h/j/k/l` | Naviguer entre les fenêtres (splits et terminal) |
-| `Ctrl + Flèches` | `:resize` | Redimensionner la fenêtre active |
-| `Espace + t` | `:botright terminal` | Ouvrir un terminal en bas (`Echap Echap` pour mode normal) |
+| Raccourci | Action |
+| :--- | :--- |
+| `H` / `L` (ou `[b` / `]b`) | Buffer précédent / suivant |
+| `Espace + 1..9` | Aller au buffer n° 1 à 9 |
+| `Espace + Espace` | Dernier buffer consulté |
+| `Espace + b` / `Espace + B` | Choisir un buffer par son nom / dans la liste |
+| `Espace + x` | Fermer le buffer sans casser la disposition des fenêtres |
+| `Espace + X` | Fermer tous les autres buffers non modifiés |
 
-### Recherche et navigation
+La barre du haut montre les buffers à gauche (`+` si modifié) et, s'il y en a plusieurs, les onglets à droite.
 
-| Raccourci | Commande | Action |
-| :--- | :--- | :--- |
-| `Espace + f` | `:find <mot>` | Recherche floue de fichier dans le projet |
-| `Espace + g` | `:grep <motif>` | Rechercher du texte dans tout le projet |
-| `Espace + G` | `:grep <mot_curseur>` | Rechercher le mot sous le curseur dans le projet |
-| `Espace + s` | `:%s/mot//gc` | Remplacer le mot sous le curseur (ou sélection) avec confirmation |
-| `Espace + h` | `:nohlsearch` | Effacer la surbrillance de recherche |
-| `]q` / `[q` | `:cnext` / `:cprev` | Résultat suivant / précédent dans la liste Quickfix |
-| `Espace + co` / `cc` | `:copen` / `:cclose` | Ouvrir / fermer la liste Quickfix |
-| `Ctrl + ]` / `Ctrl + t` | `:tag` / `:pop` | Aller à la définition (nécessite `:Ctags`) / revenir |
-| — | `:Todo` | Lister tous les `TODO`, `FIXME`, `XXX`, `HACK` du projet |
+### Onglets
 
-### Édition et code (tous langages)
+| Raccourci | Action |
+| :--- | :--- |
+| `Espace + tn` | Nouvel onglet |
+| `Espace + to` | Ouvrir le buffer courant dans un nouvel onglet |
+| `Espace + tc` | Fermer l'onglet |
+| `Espace + tO` | Fermer tous les autres onglets |
+| `Espace + th` / `Espace + tl` (ou `[t` / `]t`) | Onglet précédent / suivant |
+| `Espace + t1..9` | Aller à l'onglet n° 1 à 9 |
+| `Espace + tH` / `Espace + tL` | Déplacer l'onglet à gauche / à droite |
 
-| Raccourci | Commande | Action |
-| :--- | :--- | :--- |
-| `Espace + /` ou `gcc` | `:call ToggleComment()` | Commenter / décommenter la ligne ou la sélection |
-| `Espace + i` | `gg=G` | Réindenter tout le fichier sans perdre sa position |
-| `Espace + cf` | `:Format` | Formater avec `goimports`/`gofmt`, `ruff`/`black`, `c_formatter_42` ou `clang-format` |
-| `Espace + cr` | `:Run [args]` | Exécuter : `go run` sur le package, Python, C, C++, Bash |
-| `Espace + cm` | `:Lint` | Linter : `golangci-lint` (ou `go vet`), `flake8`/`ruff`, `make` ou `cc -Wall -Wextra -Werror` |
-| `Espace + cn` | `:Norm` | Lancer `norminette` sur le fichier courant |
-| `Espace + cw` | `:Trim` | Supprimer les espaces en fin de ligne |
-| `J` / `K` *(Visuel)* | `:m` | Déplacer les lignes sélectionnées vers le bas / le haut |
-| `<` / `>` *(Visuel)* | `<gv` / `>gv` | Indenter / désindenter en conservant la sélection |
+### Fenêtres
+
+| Raccourci | Action |
+| :--- | :--- |
+| `Ctrl + h/j/k/l` | Aller à la fenêtre voisine (aussi depuis le terminal et l'explorateur) |
+| `Espace + -` / `Espace + \|` | Split horizontal / vertical |
+| `Ctrl + Flèches` | Redimensionner |
+| `Espace + =` | Égaliser les fenêtres |
+| `Espace + z` | Zoom : agrandir la fenêtre courante, puis restaurer |
+| `Espace + q` | Fermer la fenêtre |
+
+### Terminal
+
+| Raccourci | Action |
+| :--- | :--- |
+| `Espace + T` | **Ouvrir / fermer le même terminal** en bas (il garde son historique) |
+| `Espace + tv` | Nouveau terminal en split vertical |
+| `Espace + tt` | Nouveau terminal dans un onglet |
+| `Échap Échap` | Passer en mode normal dans le terminal (puis `Espace + T` pour le cacher) |
+
+Le terminal s'ouvre dans le dossier du fichier courant, n'apparaît pas dans la barre des buffers et se ferme quand le shell se termine (`exit`).
+
+### Find et grep
+
+| Raccourci | Action |
+| :--- | :--- |
+| `Espace + ff` | Trouver un fichier dans le projet et l'ouvrir |
+| `Espace + fs` / `Espace + fv` / `Espace + ft` | … dans un split / un split vertical / un onglet |
+| `Espace + fr` | Fichiers récents |
+| `Espace + g` | Chercher un motif dans le projet |
+| `Espace + g` *(visuel)* | Chercher le texte sélectionné (littéral) |
+| `Espace + G` | Chercher le mot sous le curseur (mot entier) |
+| `]q` / `[q` | Résultat suivant / précédent |
+| `Espace + co` / `Espace + cc` | Ouvrir / fermer la liste des résultats (quickfix) |
+| `Espace + s` | Remplacer le mot sous le curseur (ou la sélection) dans le fichier, avec confirmation |
+| `Espace + h` | Effacer la surbrillance de recherche |
+| `:Todo` | Lister les `TODO`, `FIXME`, `XXX`, `HACK` du projet |
+| `Espace + e` / `-` | Explorateur latéral / explorateur dans la fenêtre |
+
+La recherche de fichiers est floue quand Vim le permet (`findfunc`, Vim 9.1.0831 et plus) ; sinon c'est la complétion classique de `:find`. Sont ignorés : `.git`, `node_modules`, `venv`, `__pycache__`, `bin/`, `*.o`, `*.pyc`.
+
+### Édition et code
+
+| Raccourci | Action |
+| :--- | :--- |
+| `Espace + /` ou `gcc` / `gc` *(visuel)* | Commenter / décommenter |
+| `Espace + cf` | Formater le fichier |
+| `Espace + cr` | Lancer : `go run` du package, `python3`, compilation C puis exécution, `make` |
+| `Espace + cm` | Linter, résultats dans la quickfix |
+| `Espace + cw` | Supprimer les espaces en fin de ligne |
+| `Espace + i` | Réindenter tout le fichier |
+| `J` / `K` *(visuel)* | Déplacer les lignes sélectionnées |
+| `:Norm` (`Espace + cn`) | norminette sur le fichier |
 
 ### Go
 
-| Raccourci | Commande | Action |
-| :--- | :--- | :--- |
-| *(automatique)* | — | `goimports` (ou `gofmt`) à chaque sauvegarde ; en cas d'erreur de syntaxe, le fichier n'est pas touché et l'erreur s'affiche |
-| `Espace + uf` | — | Activer / désactiver le formatage à la sauvegarde |
-| `K` | `go doc` | Documentation du mot sous le curseur dans une bulle (`Couleur`, `fmt.Sprintf`...) |
-| `Espace + cb` | `:GoBuild` | `go build ./...` depuis la racine du module, erreurs dans la Quickfix |
-| `Espace + cm` | `:GoLint` | `golangci-lint run ./...` (ou `go vet`), erreurs dans la Quickfix |
-| — | `:GoVet` | `go vet ./...`, erreurs dans la Quickfix |
-| `Espace + ct` | `:GoTest` | Tous les tests (`go test ./...`) dans un terminal en bas |
-| `Espace + cT` | `:GoTestPkg` | Tests du package du fichier courant |
-| `iferr` + `Espace` | — | *(Insertion)* Écrit le bloc `if err != nil { return err }` |
+| Raccourci | Action |
+| :--- | :--- |
+| *(automatique)* | `goimports` / `gofmt` à chaque enregistrement ; erreur de syntaxe → fichier inchangé, erreur affichée ; un seul `u` annule |
+| `Espace + uf` | Activer / couper le formatage à l'enregistrement |
+| `K` | `go doc` du mot sous le curseur dans une bulle (`Couleur`, `fmt.Sprintf`) |
+| `Espace + cb` | `go build ./...` (depuis la racine du module) |
+| `Espace + cm` | `golangci-lint run ./...` (sinon `go vet`) |
+| `Espace + ct` / `Espace + cT` | Tests de tout le module / du package courant, dans un terminal |
+| `iferr` + Espace | *(insertion)* `if err != nil { return err }` |
 
-Réglages automatiques des fichiers `.go` : indentation par tabulations (comme `gofmt`), repère de colonne à 80, retour à la ligne automatique des commentaires à 80 colonnes, `//` ajouté en appuyant sur Entrée dans un commentaire. La racine du module est trouvée en remontant jusqu'au `go.mod`.
+Fichiers `.go` : tabulations, repère à 80 colonnes, commentaires qui reviennent à la ligne seuls à 80 colonnes, `//` ajouté avec Entrée dans un commentaire.
 
-### Code Review & Git
+### Revue de code Git
 
-| Raccourci | Commande | Action |
-| :--- | :--- | :--- |
-| `Espace + oa` | `:OpenAll [motif]` | Ouvrir tous les fichiers du dépôt Git (ou selon un motif, ex: `**/*.go`) |
-| `Espace + oc` | `:OpenChanged` | Ouvrir uniquement les fichiers modifiés ou non suivis par rapport à `HEAD` |
-| `Espace + ob` | `:OpenChanged <branche>` | Ouvrir les fichiers modifiés par rapport à une branche (ex: `main`) |
-| `Espace + od` | `:DiffBase` | Comparer côte à côte le fichier actuel avec `HEAD` |
-| `Espace + oD` | `:DiffBase <ref>` | Comparer le fichier actuel avec un commit ou une branche |
-| `Espace + oq` | `:DiffEnd` | Fermer la vue diff et revenir à l'édition normale |
-| `Espace + yp` | — | Copier le chemin relatif du fichier courant |
-| `Espace + yl` | — | Copier `chemin/fichier:ligne` dans le presse-papiers |
+| Raccourci | Action |
+| :--- | :--- |
+| `Espace + oc` | Ouvrir les fichiers modifiés ou non suivis (par rapport à `HEAD`) |
+| `Espace + ob` | Ouvrir les fichiers modifiés par rapport à une branche |
+| `Espace + oa` | Ouvrir tous les fichiers du dépôt |
+| `Espace + od` / `Espace + oD` | Diff côte à côte avec `HEAD` / avec une référence |
+| `Espace + oq` | Quitter la vue diff |
+| `Espace + yp` / `Espace + yl` | Copier `chemin` / `chemin:ligne` |
 
-La barre d'état affiche la **branche Git** du fichier courant (mise à jour en changeant de buffer, au retour dans Vim et après une commande `:!`).
+La barre d'état affiche la **branche Git** du fichier.
 
-### Bascules d'affichage et diagnostic
+### Bascules et diagnostic
 
-| Raccourci | Commande | Action |
-| :--- | :--- | :--- |
-| `Espace + un` | `:set relativenumber!` | Activer / désactiver les numéros de ligne relatifs |
-| `Espace + uw` | `:set wrap!` | Activer / désactiver le retour à la ligne visuel |
-| `Espace + us` | `:set spell!` | Activer / désactiver le correcteur orthographique |
-| `Espace + ul` | `:set list!` | Afficher / masquer les caractères invisibles (tabulations, espaces) |
-| `Espace + uf` | — | Activer / désactiver `gofmt` à la sauvegarde (Go) |
-| `Espace + ?` | `:SynGroup` | Afficher le groupe de syntaxe sous le curseur |
-| `Espace + H` | `:Aide` | Afficher les raccourcis principaux (une touche pour fermer) |
-
----
-
-## Autres types de fichiers
-
-* **YAML** (`.golangci.yml`, CI...) : 2 espaces, et plus de réindentation intempestive en tapant `:` ou `#`.
-* **JSON** : 2 espaces.
-* **go.mod** : tabulations.
-* **Markdown** : coloration des blocs de code ` ```go `, ` ```yaml `, ` ```json `, ` ```sql `...
+| Raccourci | Action |
+| :--- | :--- |
+| `Espace + un` | Numéros relatifs |
+| `Espace + uw` | Retour à la ligne visuel |
+| `Espace + us` | Correcteur orthographique |
+| `Espace + ul` | Caractères invisibles |
+| `Espace + uf` | Formatage Go à l'enregistrement |
+| `Espace + ?` | Groupe de syntaxe sous le curseur (`:SynGroup`) |
+| `Espace + H` | Bulle d'aide (`:Aide`) |
 
 ---
 
 ## Personnalisation locale
 
-Pour ajouter des réglages propres à une machine sans modifier le `.vimrc` principal, crée un fichier `~/.vimrc.local` : il est chargé automatiquement à la fin de l'initialisation.
+Les réglages propres à une machine vont dans `~/.vimrc.local`, chargé automatiquement à la fin.
