@@ -1,6 +1,8 @@
-828bf1fc83600a91ab74dea1c3c4e33b  Makefile
-8268fb339b235d6d709b367c1e713b41  README.md
-372b1e379a6890629d98b87338265b60  outils/installer.sh
+188f08abe0a45244e103886abd94d0e3  Makefile
+394eb9280f22ef7adca8168491147881  README.md
+a6a13117ae53786f4f6a4d9f8ea3029d  LICENSE
+9a016372a21df13b107e845638bea714  outils/installer.sh
+26596d2878ac6253e37695fbef7c1135  vimrc
 3aa349a58006bc578b5e407a89115be0  vim/after/ftplugin/c.vim
 d0209d9e16ae11259e9014f626175810  vim/after/ftplugin/go.vim
 0431ecfea4c2769dc52f44d2bca77037  vim/after/ftplugin/make.vim
@@ -8,5 +10,4 @@ ccba52fcf6ebd2f0f11c06b4569c9c73  vim/after/ftplugin/python.vim
 efd06cc4114b117b9e4aa90d7127e790  vim/after/syntax/c.vim
 becdfc6b4eef8de7ff3228f66f4643a8  vim/after/syntax/go.vim
 081dee70b3bb9182f8e522af05fc4026  vim/after/syntax/python.vim
-f96698cde7a86cf8ee863cd1896c03a8  vim/autoload/maconf.vim
-8ab1935d3644fd2592e52e0875df79be  vimrc
+92b5b013bffbbfed098d1b1fb855a440  vim/autoload/maconf.vim

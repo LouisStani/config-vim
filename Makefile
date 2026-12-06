@@ -3,9 +3,11 @@
 # config : make PREFIX=/tmp/essai
 PREFIX  ?= $(HOME)
 SCRIPT  := bash ./outils/installer.sh
+SOURCES := Makefile README.md LICENSE outils/installer.sh vimrc \
+           $(sort $(wildcard vim/*/*.vim vim/*/*/*.vim))
 
 .DEFAULT_GOAL := all
-.PHONY: all help install link check uninstall deps
+.PHONY: all help install link check uninstall deps sums verify
 
 all: install check ## installe (copie) puis vérifie que Vim démarre sans erreur
 
@@ -27,3 +29,10 @@ uninstall: ## retire les fichiers installés et restaure la config d'avant
 
 deps: ## affiche les outils présents (✔) ou absents (✘), sans rien installer
 	@$(SCRIPT) deps
+
+sums: ## régénère MD5SUMS.txt (après une modification)
+	@md5sum $(SOURCES) > MD5SUMS.txt
+	@echo "MD5SUMS.txt mis à jour"
+
+verify: ## vérifie que les fichiers correspondent à MD5SUMS.txt
+	@md5sum --quiet -c MD5SUMS.txt && echo "✔ fichiers intacts"

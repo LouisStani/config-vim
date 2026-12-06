@@ -23,6 +23,8 @@ make
 | `make check` | vérifie que Vim démarre sans erreur (Go, C, Python, Makefile) |
 | `make uninstall` | retire les fichiers installés et remet exactement la config d'avant |
 | `make deps` | liste les outils présents (✔) ou absents (✘) sur ce poste, sans rien installer |
+| `make verify` | vérifie que les fichiers correspondent à `MD5SUMS.txt` |
+| `make sums` | régénère `MD5SUMS.txt` après une modification |
 | `make help` | liste les cibles |
 
 **Sauvegarde** : avant de remplacer un fichier, `make` le copie une seule fois dans `~/.vim-config-backup/<date>/`. Relancer `make` ne refait pas de sauvegarde et ne touche pas aux fichiers déjà à jour. Le reste de ton `~/.vim` (couleurs, autres réglages) n'est jamais effacé.
@@ -51,6 +53,7 @@ Pour essayer sans toucher à ta config : `make PREFIX=/tmp/essai`, puis `HOME=/t
 | `c_formatter_42` | `:Format` en C | message « introuvable » | `python3 -m pip install --user c-formatter-42` |
 | `rg` (ripgrep) | find et grep plus rapides | `grep -rnI` à la place | binaire officiel (GitHub de ripgrep) copié dans `~/.local/bin` |
 | `ctags` | `:Ctags`, `Ctrl+]` | message « introuvable » | rarement nécessaire |
+| `xclip` / `xsel` / `wl-copy` | copier-coller avec le système quand Vim n'a pas `+clipboard` | séquence OSC 52, sinon copie dans Vim seulement | souvent déjà installé |
 
 Les outils installés avec `pip --user` vont dans `~/.local/bin`, ceux de `go install` dans `~/go/bin`. Ajoute-les à ton `PATH` une fois pour toutes :
 
@@ -70,6 +73,8 @@ vim/after/ftplugin/go.vim                        … du Go
 vim/after/ftplugin/make.vim                      … des Makefile
 vim/after/syntax/{c,python,go}.vim               règles de syntaxe ajoutées
 outils/installer.sh                              utilisé par le Makefile
+LICENSE, CHANGELOG.md, MD5SUMS.txt               licence MIT, historique, sommes de contrôle
+.gitattributes, .editorconfig, .gitignore        fins de ligne Unix, style, fichiers ignorés
 ```
 
 Où ajouter un réglage :
@@ -105,6 +110,8 @@ En plus :
 | `Espace+e` | ouvrir / fermer l'explorateur |
 | `Espace+t` | ouvrir / fermer **le même** terminal en bas |
 | `Tab` / `Shift+Tab` | onglet suivant / précédent |
+| clic dans la barre du haut | afficher ce buffer, ou aller à cet onglet |
+| `Ctrl+C` / `Ctrl+V` | copier la sélection / coller |
 | `Espace+H` | bulle avec les raccourcis principaux |
 
 ### Onglets (`Espace+a…`)
@@ -119,6 +126,22 @@ En plus :
 | `Espace+at` | terminal dans un nouvel onglet |
 
 Dans un terminal, `Tab` et `Ctrl+I` envoient la même touche : le saut avant dans l'historique des positions (normalement `Ctrl+I`) est donc sur **`Ctrl+N`**. `Ctrl+O` reste le saut arrière.
+
+### Souris et copier-coller
+
+| Action | Effet |
+| :--- | :--- |
+| clic gauche sur un buffer (barre du haut) | affiche ce buffer |
+| clic milieu sur un buffer | ferme ce buffer (s'il est enregistré) |
+| clic sur un numéro d'onglet (à droite) | va à cet onglet |
+| glisser / double-clic / triple-clic | sélectionne du texte / un mot / une ligne |
+| `Ctrl+C` ou `Espace+y` *(visuel)* | copie la sélection |
+| `Ctrl+X` *(visuel)* | coupe la sélection |
+| `Ctrl+V` ou `Espace+p` | colle (modes normal, insertion, visuel, commande) |
+| `Ctrl+Q` | mode visuel bloc (remplace l'ancien `Ctrl+V`) |
+| `Shift` + glisser | sélection du terminal lui-même, sans passer par Vim |
+
+Le texte copié va dans le presse-papiers du système : directement si Vim a `+clipboard` (`vim --version`), sinon par `wl-copy`, `xclip`, `xsel`, `pbcopy` ou `clip.exe`, sinon par la séquence OSC 52 que la plupart des terminaux récents comprennent. Il reste toujours dans Vim, donc `Ctrl+V` recolle au moins ce qui vient d'être copié. `Ctrl+V` colle aussi ce qui a été copié ailleurs (navigateur…) quand Vim a `+clipboard` ou qu'un outil de lecture (`wl-paste`, `xclip`, `xsel`, `pbpaste`) est présent.
 
 ### Buffers
 
@@ -209,3 +232,10 @@ let g:go_fmt_on_save = 0     " pas de formatage Go à l'enregistrement
 - **Une couleur suspecte** : place le curseur dessus et tape `Espace+?` pour voir son groupe de syntaxe.
 - **Enregistrer un fichier Go est lent** : c'est souvent goimports. `Espace+uf` coupe le formatage ; `let g:go_fmt_cmd = 'gofmt'` le garde avec gofmt, plus rapide.
 - **Une commande dit qu'un outil est introuvable** : `make deps`, puis le tableau des dépendances.
+- **`Ctrl+V` ne colle pas ce qui vient du navigateur** : Vim n'a pas `+clipboard` et aucun outil de lecture n'est installé (`make deps`). Colle avec le raccourci du terminal (souvent `Ctrl+Shift+V`), ou installe `vim-gtk3` / `xclip` si tu en as le droit.
+- **La copie n'arrive pas dans le presse-papiers sous tmux** : ajoute `set -g set-clipboard on` dans `~/.tmux.conf`.
+- **Les clics dans la barre du haut ne font rien** : il faut Vim 8.2.1978 ou plus récent (`vim --version`).
+
+## Licence
+
+[MIT](LICENSE) : tu peux utiliser, copier, modifier et redistribuer cette config librement, en gardant la mention de copyright.

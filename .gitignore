@@ -1,0 +1,14 @@
+# Fichiers de Vim
+*.swp
+*.swo
+*~
+.netrwhist
+tags
+vim/undodir/
+
+# Essais locaux (make PREFIX=…)
+/essai/
+
+# Systèmes
+.DS_Store
+Thumbs.db

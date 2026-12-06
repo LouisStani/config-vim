@@ -1,0 +1,7 @@
+# Toujours des fins de ligne Unix : avec des CRLF, Vim affiche des
+# dizaines d'erreurs au démarrage (même cloné depuis Windows).
+* text=auto eol=lf
+*.vim  text eol=lf
+vimrc  text eol=lf
+*.sh   text eol=lf
+Makefile text eol=lf

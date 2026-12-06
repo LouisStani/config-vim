@@ -12,6 +12,9 @@
 set nocompatible
 set encoding=utf-8
 scriptencoding utf-8
+" La touche <leader> doit être choisie AVANT le premier mapping qui
+" l'utilise (sinon ces mappings restent sur « \ »)
+let mapleader = ' '
 set fileencoding=utf-8
 set fileformats=unix,dos
 set background=dark
@@ -537,7 +540,6 @@ endif
 " --------------------------------------------------------------
 " 5. Mappings de base
 " --------------------------------------------------------------
-let mapleader = " "
 nnoremap <leader>w :w<CR>
 nnoremap <leader>q :q<CR>
 nnoremap <silent> <leader>h :nohlsearch<CR>
@@ -615,8 +617,13 @@ function! s:VisibleRange(widths, current, largeur) abort
   return [first, last]
 endfunction
 
+" Zones cliquables des buffers dans la barre du haut : [début, fin, bufnr]
+" (colonnes d'écran, à partir de 1), recalculées à chaque affichage
+let s:zones_buffers = []
+
 function! BufferTabline() abort
-  " onglets à droite : « 1 2 3 », l'onglet courant en violet
+  " onglets à droite : « 1 2 3 », l'onglet courant en violet. %NT rend
+  " chaque numéro cliquable (Vim gère ce clic lui-même).
   let onglets = ''
   let largeur_onglets = 0
   if tabpagenr('$') > 1
@@ -630,6 +637,7 @@ function! BufferTabline() abort
     let largeur_onglets += 9
   endif
 
+  let s:zones_buffers = []
   let buffers = getbufinfo({'buflisted': 1})
   if empty(buffers)
     return '%#TabLineFill#' . onglets
@@ -642,16 +650,96 @@ function! BufferTabline() abort
   endfor
   let current = max([0, index(map(copy(buffers), 'v:val.bufnr'), bufnr('%'))])
   let largeur = max([10, &columns - largeur_onglets - 1])
+  " un nom trop long pour la barre est coupé par la gauche : « <…fin »
+  if strwidth(labels[current]) > largeur
+    let labels[current] = ' <' . strcharpart(labels[current],
+          \ strchars(labels[current]) - largeur + 2)
+  endif
   let [first, last] = s:VisibleRange(map(copy(labels), 'strwidth(v:val)'),
         \ current, largeur)
   let line = ''
+  let col = 1
   for i in range(first, last)
+    let w = strwidth(labels[i])
+    call add(s:zones_buffers, [col, col + w - 1, buffers[i].bufnr])
+    let col += w
     let line .= buffers[i].bufnr == bufnr('%') ? '%#TabLineSel#' : '%#TabLine#'
     let line .= substitute(labels[i], '%', '%%', 'g')
   endfor
   return line . '%#TabLineFill#' . onglets
 endfunction
 set tabline=%!BufferTabline()
+
+" Clic dans la barre du haut :
+"   clic gauche sur un buffer   -> ce buffer s'affiche
+"   clic milieu sur un buffer   -> ce buffer se ferme (s'il est enregistré)
+"   clic sur un numéro d'onglet -> cet onglet (géré par Vim, via %NT)
+" Ailleurs, la souris garde son comportement normal (sélection, etc.).
+function! s:BufferSousSouris() abort
+  let visible = &showtabline == 2 || (&showtabline == 1 && tabpagenr('$') > 1)
+  if !exists('*getmousepos') || !visible
+    return 0
+  endif
+  " la barre du haut occupe toujours la ligne 1 de l'écran
+  let pos = getmousepos()
+  if pos.screenrow != 1
+    return 0
+  endif
+  for [debut, fin, buf] in s:zones_buffers
+    if pos.screencol >= debut && pos.screencol <= fin
+      return buf
+    endif
+  endfor
+  return 0
+endfunction
+
+function! s:AllerAuBuffer(buf) abort
+  " depuis un terminal ou la quickfix, on revient d'abord à une fenêtre normale
+  if &buftype !=# ''
+    for w in range(1, winnr('$'))
+      if getbufvar(winbufnr(w), '&buftype') ==# ''
+        execute w . 'wincmd w'
+        break
+      endif
+    endfor
+  endif
+  execute 'buffer ' . a:buf
+endfunction
+
+function! s:FermerBuffer(buf) abort
+  if getbufvar(a:buf, '&modified')
+    call maconf#avertir('« ' . fnamemodify(bufname(a:buf), ':t')
+          \ . ' » est modifié : enregistre-le avant de le fermer')
+  elseif a:buf == bufnr('%')
+    call s:CloseBuffer()
+  else
+    execute 'bdelete ' . a:buf
+  endif
+  redrawtabline
+endfunction
+
+function! s:ClicGauche() abort
+  let buf = s:BufferSousSouris()
+  return buf ? "\<Cmd>call " . s:nom_aller . '(' . buf . ")\<CR>" : "\<LeftMouse>"
+endfunction
+
+function! s:ClicMilieu() abort
+  let buf = s:BufferSousSouris()
+  return buf ? "\<Cmd>call " . s:nom_fermer . '(' . buf . ")\<CR>" : "\<MiddleMouse>"
+endfunction
+
+" nom complet (<SNR>N_…) des fonctions appelées depuis les clics
+let s:nom_aller = get(function('s:AllerAuBuffer'), 'name')
+let s:nom_fermer = get(function('s:FermerBuffer'), 'name')
+
+" <Cmd> existe depuis Vim 8.2.1978 : avant, le clic reste celui de Vim
+if has('patch-8.2.1978')
+  for s:m in ['n', 'x', 'i']
+    execute s:m . 'noremap <expr> <silent> <LeftMouse> <SID>ClicGauche()'
+    execute s:m . 'noremap <expr> <silent> <MiddleMouse> <SID>ClicMilieu()'
+  endfor
+  unlet s:m
+endif
 
 " Buffers
 nnoremap <silent> L :bnext<CR>
@@ -925,7 +1013,7 @@ endfunction
 command! Ctags call s:Ctags()
 
 " --------------------------------------------------------------
-" 9. Édition : commenter, espaces de fin
+" 9. Édition : commenter, espaces de fin, souris et copier-coller
 " --------------------------------------------------------------
 function! s:ToggleComment() range abort
   let parts = split(&commentstring, '%s', 1)
@@ -974,6 +1062,116 @@ function! s:TrimTrailing() abort
 endfunction
 command! Trim call s:TrimTrailing()
 nnoremap <silent> <leader>cw :call <SID>TrimTrailing()<CR>
+
+" --- Souris et presse-papiers ---
+" Sélectionner à la souris (glisser, double-clic = un mot, triple-clic =
+" une ligne), puis :
+"   Ctrl+C  copier la sélection        (aussi Espace+y)
+"   Ctrl+X  couper la sélection
+"   Ctrl+V  coller, en mode normal, insertion, visuel ou commande
+"           (aussi Espace+p)
+" Le texte va dans le presse-papiers du système quand c'est possible :
+" registre + si Vim a +clipboard, sinon wl-copy, xclip, xsel, pbcopy ou
+" clip.exe, sinon la séquence OSC 52 (comprise par la plupart des
+" terminaux récents). Il reste dans tous les cas dans le registre de Vim,
+" donc Ctrl+V recolle toujours ce qui vient d'être copié.
+" Ctrl+V servait au mode visuel bloc : il passe sur Ctrl+Q (déjà prévu
+" par Vim pour ça), qui sert aussi à insérer un caractère spécial.
+" Pour la sélection du terminal lui-même (sans Vim) : Shift + glisser.
+
+" Commandes externes [copier, coller] selon le système ('' si absente)
+function! s:OutilsPressePapiers() abort
+  if exists('s:outils_pp')
+    return s:outils_pp
+  endif
+  let s:outils_pp = ['', '']
+  if !empty($WAYLAND_DISPLAY) && executable('wl-copy')
+    let s:outils_pp = ['wl-copy', executable('wl-paste') ? 'wl-paste --no-newline' : '']
+  elseif !empty($DISPLAY) && executable('xclip')
+    let s:outils_pp = ['xclip -selection clipboard -in', 'xclip -selection clipboard -out']
+  elseif !empty($DISPLAY) && executable('xsel')
+    let s:outils_pp = ['xsel --clipboard --input', 'xsel --clipboard --output']
+  elseif executable('pbcopy')
+    let s:outils_pp = ['pbcopy', executable('pbpaste') ? 'pbpaste' : '']
+  elseif executable('clip.exe')
+    let s:outils_pp = ['clip.exe', '']
+  endif
+  return s:outils_pp
+endfunction
+
+" OSC 52 : le terminal place lui-même le texte dans le presse-papiers
+function! s:Osc52(texte) abort
+  if has('gui_running') || !exists('*echoraw') || strlen(a:texte) > 74994
+    return 0
+  endif
+  if exists('*base64_encode') && exists('*str2blob')
+    let b64 = base64_encode(str2blob([a:texte]))
+  elseif executable('base64')
+    let b64 = substitute(system('base64', a:texte), '\n', '', 'g')
+  else
+    return 0
+  endif
+  let seq = "\e]52;c;" . b64 . "\x07"
+  if !empty($TMUX)
+    let seq = "\ePtmux;\e" . seq . "\e\\"
+  endif
+  call echoraw(seq)
+  return 1
+endfunction
+
+" Après une copie dans le registre " : l'envoie au presse-papiers système
+function! s:VersSysteme() abort
+  let texte = getreg('"')
+  let nb = len(split(texte, "\n", 1)) - (texte =~# "\n$" ? 1 : 0)
+  let ou = 'dans Vim seulement'
+  if has('clipboard')
+    call setreg('+', texte, getregtype('"'))
+    let ou = 'presse-papiers'
+  else
+    let cmd = s:OutilsPressePapiers()[0]
+    if !empty(cmd)
+      call system(cmd, texte)
+      if !v:shell_error
+        let ou = 'presse-papiers'
+      endif
+    endif
+    if ou !=# 'presse-papiers' && s:Osc52(texte)
+      let ou = 'presse-papiers (OSC 52)'
+    endif
+  endif
+  echo 'Copié : ' . nb . ' ligne(s), ' . ou
+endfunction
+
+" Avant de coller : nom du registre qui contient le presse-papiers
+" système (il est d'abord recopié dans " s'il vient d'un outil externe)
+function! s:RegistreColler() abort
+  if has('clipboard')
+    return '+'
+  endif
+  let cmd = s:OutilsPressePapiers()[1]
+  if !empty(cmd)
+    let texte = system(cmd)
+    if !v:shell_error && !empty(texte) && texte !=# getreg('"')
+      call setreg('"', texte, texte =~# "\n$" ? 'V' : 'v')
+    endif
+  endif
+  return '"'
+endfunction
+
+xnoremap <silent> <C-c> y:<C-u>call <SID>VersSysteme()<CR>
+xnoremap <silent> <leader>y y:<C-u>call <SID>VersSysteme()<CR>
+xnoremap <silent> <C-x> d:<C-u>call <SID>VersSysteme()<CR>
+nnoremap <expr> <silent> <C-v> '"' . <SID>RegistreColler() . 'P'
+nnoremap <expr> <silent> <leader>p '"' . <SID>RegistreColler() . 'P'
+" en visuel, le texte collé remplace la sélection sans écraser le registre
+xnoremap <expr> <silent> <C-v> '"' . <SID>RegistreColler() . (has('patch-8.2.4242') ? 'P' : 'p')
+xnoremap <expr> <silent> <leader>p '"' . <SID>RegistreColler() . (has('patch-8.2.4242') ? 'P' : 'p')
+" en insertion, <C-g>u permet d'annuler le collage seul ; <C-r><C-o>
+" colle le texte tel quel, sans réindentation
+inoremap <expr> <C-v> "\<C-g>u\<C-r>\<C-o>" . <SID>RegistreColler()
+cnoremap <expr> <C-v> "\<C-r>\<C-r>" . <SID>RegistreColler()
+nnoremap <C-q> <C-v>
+xnoremap <C-q> <C-v>
 
 " --------------------------------------------------------------
 " 10. Revue de code : fichiers modifiés, diff contre git
@@ -1116,6 +1314,16 @@ nnoremap <silent> <leader>un :setlocal relativenumber!<CR>
 nnoremap <silent> <leader>uw :setlocal wrap!<CR>
 nnoremap <silent> <leader>us :setlocal spell!<CR>
 nnoremap <silent> <leader>ul :setlocal list!<CR>
+
+" :SynGroup (Espace+?) : groupes de syntaxe sous le curseur, du plus
+" général au plus précis, puis le groupe de couleur final
+function! s:SynGroup() abort
+  let pile = map(synstack(line('.'), col('.')), 'synIDattr(v:val, "name")')
+  let final = synIDattr(synIDtrans(synID(line('.'), col('.'), 1)), 'name')
+  echo empty(pile) ? 'Aucun groupe de syntaxe ici'
+        \ : join(pile, ' > ') . '  →  ' . (empty(final) ? 'Normal' : final)
+endfunction
+command! SynGroup call s:SynGroup()
 nnoremap <silent> <leader>? :SynGroup<CR>
 
 " :Aide (ou Espace+H) : les raccourcis principaux dans une bulle
@@ -1129,6 +1337,7 @@ let s:aide = [
       \ 'Code       Espace+cm lint  cf format  cr run  cb build  ct test  cT tests du package',
       \ 'Go         K doc  Espace+cs test sous le curseur  ca fichier ↔ _test.go  iferr  uf',
       \ 'Édition    Espace+/ commenter   Espace+s remplacer   Espace+cw espaces   Ctrl+N saut avant',
+      \ 'Souris     clic en haut : buffer / onglet  (milieu : fermer)   Ctrl+C copier  X couper  V coller',
       \ 'Git        Espace+oc modifiés  ob vs branche  od diff  oq fin  yl chemin:ligne  ? syntaxe',
       \ ]
 
@@ -1161,4 +1370,3 @@ nnoremap <silent> <leader>H :Aide<CR>
 if filereadable(expand('~/.vimrc.local'))
   source ~/.vimrc.local
 endif
-

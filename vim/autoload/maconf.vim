@@ -183,9 +183,12 @@ function! maconf#etapes(titre, etapes, ...) abort
   let vus = {}
   let uniques = []
   for it in items
-    let cle = get(it, 'bufnr', 0) . ':' . get(it, 'lnum', 0) . ':' . get(it, 'col', 0) . ':'
+    " bufnr (errorformat) ou filename (analyseurs maison) : l'un des deux
+    let fichier = has_key(it, 'filename') ? fnamemodify(it.filename, ':p')
+          \ : get(it, 'bufnr', 0) > 0 ? fnamemodify(bufname(it.bufnr), ':p') : ''
+    let cle = fichier . ':' . get(it, 'lnum', 0) . ':' . get(it, 'col', 0) . ':'
           \ . substitute(get(it, 'text', ''), '^\[[^]]*\] ', '', '')
-    if it.valid && has_key(vus, cle)
+    if get(it, 'valid', 0) && has_key(vus, cle)
       continue
     endif
     let vus[cle] = 1
