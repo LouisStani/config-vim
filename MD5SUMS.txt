@@ -20,7 +20,7 @@ bc261f99fa2fc1da448f5005d25e186b  vim/autoload/maconf/fenetres.vim
 3a4481048a922f85e84d214446b0514b  vim/autoload/maconf/recherche.vim
 66cbd3270fc8af29ecc317789ffd6226  vim/autoload/maconf/revue.vim
 124f80889ac2167a6e103298b328b9fc  vim/autoload/maconf/signes.vim
-ef1257f39d17007480bf5646c7693577  vim/colors/maconf.vim
+42d8817cd9f80cad87e2aa7a4a9af057  vim/colors/maconf.vim
 b2dd56fd0a0f921fcce2f89aedea0ea1  vim/conf/barre.vim
 e87ab6523f87f225e9624dcd2e33148b  vim/conf/bascules.vim
 f5ed2306c05091a033591e31950e57b3  vim/conf/base.vim

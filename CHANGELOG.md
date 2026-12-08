@@ -12,6 +12,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 - Go : `Espace+cv` (`:Cover`), couverture des tests dans la marge ; avec gopls, `gd` (définition), `gr` (utilisations dans la quickfix), `Espace+cR` / `:Rename` (renommer partout) ; `:StructTags [clé]` ajoute les tags `json` (ou autre) aux champs d'une struct.
 
 ### Corrigé
+- `background` restait à `light` alors que la config règle `dark` : le colorscheme le remettait à sa valeur par défaut (`set bg&`, repris du colorscheme `default`). Les groupes que la palette ne définit pas (`Ignore`, `Added`, barre d'outils) prenaient leur version pour fond clair, sur fond noir.
 - Les raccourcis propres au C et au Go (`K`, `Espace+cs`, `Espace+cn`…) n'étaient pas retirés quand le type de fichier change : l'espace avant `|` dans `nunmap <buffer> K | …` faisait partie de la touche.
 
 ### Modifié

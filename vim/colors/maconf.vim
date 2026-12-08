@@ -6,7 +6,9 @@
 " ==============================================================
 
 hi clear Normal
-set bg&
+" palette sombre : les groupes qu'elle ne définit pas prennent aussi
+" leur version pour fond sombre (« set bg& » remettait « light »)
+set background=dark
 hi clear
 if exists('syntax_on')
   syntax reset
