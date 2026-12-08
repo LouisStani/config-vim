@@ -212,6 +212,8 @@ function! maconf#etapes(titre, etapes, ...) abort
   endfor
   call setqflist([], ' ', {'title': a:titre . ' (' . join(faits, ', ') . ')',
         \ 'items': uniques})
+  " les mêmes lignes, signalées dans la marge
+  call maconf#signes#lint(getqflist())
   let suite = []
   if !empty(ignores)
     call add(suite, join(ignores, ', ') . ' introuvable(s), ignoré(s)')

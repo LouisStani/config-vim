@@ -109,7 +109,7 @@ Où ajouter un réglage :
 | `:Test` | `Espace+ct` | `make test` | pytest (sinon unittest), tout le projet | `go test -race ./...` |
 | `:TestPkg` | `Espace+cT` | — | tests du fichier courant | tests du package courant |
 
-Les résultats vont dans la **quickfix**, avec le nom de l'outil devant chaque ligne (`[norminette]`, `[mypy]`…). Elle s'ouvre seule s'il y a quelque chose à voir ; `]q` / `[q` pour naviguer. Les tests s'affichent dans un terminal en bas. Les caches Python ne sont supprimés que sous la racine du projet (dossier qui contient `.git`), jamais dans un environnement virtuel.
+Les résultats vont dans la **quickfix**, avec le nom de l'outil devant chaque ligne (`[norminette]`, `[mypy]`…). Chaque ligne signalée a aussi un `●` rouge dans la marge (qui passe avant le signe git) ; son message s'affiche en bas quand le curseur s'arrête dessus, et le `●` part dès que le texte de la ligne change, ou au `:Lint` suivant. La quickfix s'ouvre seule s'il y a quelque chose à voir ; `]q` / `[q` pour naviguer. Les tests s'affichent dans un terminal en bas. Les caches Python ne sont supprimés que sous la racine du projet (dossier qui contient `.git`), jamais dans un environnement virtuel.
 
 En plus :
 - **C** : `:Norm` (`Espace+cn`) lance seulement norminette ;
@@ -212,7 +212,7 @@ Le terminal s'ouvre dans le dossier du fichier, n'apparaît pas dans la barre de
 
 ### Revue Git et diagnostic
 
-Dans la marge, par rapport au dernier commit : `▎` vert ligne ajoutée, `▎` jaune ligne modifiée, `▁` rouge lignes supprimées juste en dessous (`▔` : au début du fichier). Mis à jour pendant la frappe ; rien hors d'un dépôt ni pour un fichier non suivi.
+Dans la marge, par rapport au dernier commit : `▎` vert ligne ajoutée, `▎` jaune ligne modifiée, `▁` rouge lignes supprimées juste en dessous (`▔` : au début du fichier). Mis à jour pendant la frappe ; rien hors d'un dépôt ni pour un fichier non suivi. La barre d'état en fait le résumé à côté de la branche : `⎇ main +3 ~1 -2` (lignes ajoutées en vert, modifiées en jaune, supprimées en rouge ; un chiffre à zéro n'est pas affiché).
 
 | Raccourci | Action |
 | :--- | :--- |

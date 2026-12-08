@@ -1,6 +1,7 @@
 " ==============================================================
-"  autoload/maconf/signes.vim : signes git dans la marge (lignes
-"  ajoutées, modifiées, supprimées par rapport au dernier commit).
+"  autoload/maconf/signes.vim : signes dans la marge. Git : lignes
+"  ajoutées, modifiées, supprimées par rapport au dernier commit.
+"  Lint : lignes signalées par :Lint, :Build, :Norm.
 "  Réglages et raccourcis : conf/signes.vim
 " ==============================================================
 
@@ -14,6 +15,7 @@ function! s:Definir() abort
   call sign_define('MaconfGitModif', {'text': '▎', 'texthl': 'SignModif'})
   call sign_define('MaconfGitSuppr', {'text': '▁', 'texthl': 'SignSuppr'})
   call sign_define('MaconfGitSupprHaut', {'text': '▔', 'texthl': 'SignSuppr'})
+  call sign_define('MaconfLint', {'text': '●', 'texthl': 'SignSuppr'})
   let s:definis = 1
 endfunction
 
@@ -80,6 +82,17 @@ function! maconf#signes#depuis_hunks(hunks) abort
   return map(sort(keys(signes), 'N'), '[str2nr(v:val), signes[v:val]]')
 endfunction
 
+" Blocs -> [ajoutées, modifiées, supprimées] (lignes), pour la barre d'état
+function! maconf#signes#resume(hunks) abort
+  let [a, m, s] = [0, 0, 0]
+  for [_, b, _, d] in a:hunks
+    let m += min([b, d])
+    let a += max([d - b, 0])
+    let s += max([b - d, 0])
+  endfor
+  return [a, m, s]
+endfunction
+
 " --------------------------------------------------------------
 " 2. Version du dernier commit et placement des signes
 " --------------------------------------------------------------
@@ -104,6 +117,7 @@ function! maconf#signes#maj(buf, rafraichir) abort
   call s:Definir()
   call sign_unplace(s:groupe, {'buffer': a:buf})
   call setbufvar(a:buf, 'maconf_git_debuts', [])
+  call setbufvar(a:buf, 'maconf_git_resume', [])
   if !get(g:, 'maconf_signes_git', 1) || getbufvar(a:buf, '&buftype') !=# ''
     return
   endif
@@ -118,6 +132,7 @@ function! maconf#signes#maj(buf, rafraichir) abort
   call sign_placelist(map(maconf#signes#depuis_hunks(hunks), {_, s ->
         \ {'buffer': a:buf, 'group': s:groupe, 'lnum': s[0],
         \  'name': 'MaconfGit' . s[1], 'priority': 5}}))
+  call setbufvar(a:buf, 'maconf_git_resume', maconf#signes#resume(hunks))
   call setbufvar(a:buf, 'maconf_git_debuts',
         \ uniq(map(hunks, 'max([1, v:val[2]])')))
 endfunction
@@ -144,4 +159,68 @@ function! maconf#signes#basculer() abort
     call maconf#signes#maj(info.bufnr, 0)
   endfor
   echo 'Signes git : ' . (g:maconf_signes_git ? 'affichés' : 'cachés')
+endfunction
+
+" --------------------------------------------------------------
+" 3. Lint : les lignes signalées par :Lint, :Build, :Norm
+" --------------------------------------------------------------
+" Par numéro de signe (le signe suit sa ligne quand on édite) : le
+" message, et le texte de la ligne au moment du lint
+let s:messages_lint = get(s:, 'messages_lint', {})
+let s:textes_lint = get(s:, 'textes_lint', {})
+
+" Remplace tous les signes de lint par ceux des entrées de la quickfix
+function! maconf#signes#lint(items) abort
+  call s:Definir()
+  call sign_unplace('maconf_lint')
+  let s:messages_lint = {}
+  let s:textes_lint = {}
+  let par_ligne = {}
+  for it in a:items
+    let buf = get(it, 'bufnr', 0)
+    if buf <= 0 && !empty(get(it, 'filename', ''))
+      let buf = bufnr(fnamemodify(it.filename, ':p'))
+    endif
+    if !get(it, 'valid', 0) || buf <= 0 || !bufloaded(buf) || get(it, 'lnum', 0) <= 0
+      continue
+    endif
+    let cle = buf . ':' . it.lnum
+    let par_ligne[cle] = get(par_ligne, cle, []) + [substitute(it.text, '^\s\+', '', '')]
+  endfor
+  for [cle, textes] in items(par_ligne)
+    let [buf, lnum] = map(split(cle, ':'), 'str2nr(v:val)')
+    let id = sign_place(0, 'maconf_lint', 'MaconfLint', buf, {'lnum': lnum, 'priority': 8})
+    let s:messages_lint[id] = join(textes, ' · ')
+    let s:textes_lint[id] = get(getbufline(buf, lnum), 0, '')
+  endfor
+endfunction
+
+" Signe de lint sur la ligne du curseur : [id] ou []
+function! s:LintIci() abort
+  let ici = sign_getplaced('%', {'group': 'maconf_lint', 'lnum': line('.')})
+  return empty(ici) || empty(ici[0].signs) ? [] : [ici[0].signs[0].id]
+endfunction
+
+" Texte modifié : une ligne signalée dont le texte a changé ne l'est plus
+function! maconf#signes#lint_modifie() abort
+  let places = sign_getplaced('%', {'group': 'maconf_lint'})
+  for s in empty(places) ? [] : places[0].signs
+    if getline(s.lnum) !=# get(s:textes_lint, s.id, '')
+      call sign_unplace('maconf_lint', {'id': s.id})
+      silent! call remove(s:messages_lint, s.id)
+      silent! call remove(s:textes_lint, s.id)
+    endif
+  endfor
+endfunction
+
+" Curseur arrêté sur une ligne signalée : son message en bas de l'écran
+" (coupé à la largeur), effacé en la quittant
+function! maconf#signes#lint_message() abort
+  let ici = s:LintIci()
+  let texte = empty(ici) ? '' : get(s:messages_lint, ici[0], '')
+  if texte ==# get(s:, 'affiche', '')
+    return
+  endif
+  let s:affiche = texte
+  echo strcharpart(texte, 0, &columns - 12)
 endfunction

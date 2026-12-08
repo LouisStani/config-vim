@@ -1,5 +1,5 @@
 188f08abe0a45244e103886abd94d0e3  Makefile
-15f8d56ad84719606efcd00f857b705d  README.md
+e60ce6e51cf1a65b68c21523bd5abcfa  README.md
 a6a13117ae53786f4f6a4d9f8ea3029d  LICENSE
 fd25716250415e1d7698266a3ae71551  outils/installer.sh
 bb6d40d9b5d721cd08f0527d91541bce  vimrc
@@ -10,17 +10,17 @@ c4e9ddf05d4ceb9460208da167b282ef  vim/after/ftplugin/python.vim
 775e00244ac73592eb72bccb3312a4d8  vim/after/syntax/c.vim
 213f13b8595b2e616e3df4208af9cd8a  vim/after/syntax/go.vim
 6e5657085c014510742bfb1bb2d31c86  vim/after/syntax/python.vim
-144c148f09fa900dea5486fa82899c21  vim/autoload/maconf.vim
+1aa730144e7e1d2d83bbc70b549496ef  vim/autoload/maconf.vim
 c03cba4e8da67f4e3e32c20c6cfd4db7  vim/autoload/maconf/aide.vim
-be50478d4f60db4eb17afa93ba0eea54  vim/autoload/maconf/barre.vim
+0335262c7d4f2aca20db0909eae69ea9  vim/autoload/maconf/barre.vim
 cb1e5b760a786e42e516cafb51a01ee2  vim/autoload/maconf/buffers.vim
 9313f771024e70a8d13bdce54c78cec3  vim/autoload/maconf/couleurs.vim
 946859ec0f9bffeaafc285428128baa2  vim/autoload/maconf/edition.vim
 bc261f99fa2fc1da448f5005d25e186b  vim/autoload/maconf/fenetres.vim
 3a4481048a922f85e84d214446b0514b  vim/autoload/maconf/recherche.vim
 66cbd3270fc8af29ecc317789ffd6226  vim/autoload/maconf/revue.vim
-1e3152a4a76baede6b46a8306380f43b  vim/autoload/maconf/signes.vim
-8bd2cea47930022738a65c19f410fac8  vim/colors/maconf.vim
+124f80889ac2167a6e103298b328b9fc  vim/autoload/maconf/signes.vim
+ef1257f39d17007480bf5646c7693577  vim/colors/maconf.vim
 b2dd56fd0a0f921fcce2f89aedea0ea1  vim/conf/barre.vim
 e87ab6523f87f225e9624dcd2e33148b  vim/conf/bascules.vim
 f5ed2306c05091a033591e31950e57b3  vim/conf/base.vim
@@ -33,4 +33,4 @@ a1b5af0fa04cf5c58aa40ac7150915ce  vim/conf/langages.vim
 25831592516c5d62b8c3a45d241c3de9  vim/conf/mappings.vim
 667be7504154e1f35f89b8a95973ab84  vim/conf/recherche.vim
 742f5bb0c7957c1fbd506af2d5c7a010  vim/conf/revue.vim
-d673d806b1a431d360ed44b55409510b  vim/conf/signes.vim
+4e6cb3033172acc4ab747a2620c9c157  vim/conf/signes.vim
