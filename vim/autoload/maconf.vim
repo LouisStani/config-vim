@@ -88,6 +88,21 @@ function! maconf#erreur(msg) abort
   echohl ErrorMsg | echomsg a:msg | echohl None
 endfunction
 
+" Bulle près du curseur (documentation), sinon un simple echo
+function! maconf#bulle(titre, lignes) abort
+  if exists('*popup_atcursor')
+    call popup_atcursor(a:lignes, {
+          \ 'title': ' ' . a:titre . ' ',
+          \ 'border': [], 'padding': [0, 1, 0, 1],
+          \ 'borderchars': ['─', '│', '─', '│', '╭', '╮', '╯', '╰'],
+          \ 'maxheight': 25, 'maxwidth': 90, 'scrollbar': 1,
+          \ 'highlight': 'Pmenu', 'borderhighlight': ['PopupBorder'],
+          \ })
+  else
+    echo join(a:lignes, "\n")
+  endif
+endfunction
+
 " Commande uniforme qui n'existe pas pour ce type de fichier
 function! maconf#absent(commande) abort
   let ft = empty(&filetype) ? 'ce fichier' : '« ' . &filetype . ' »'

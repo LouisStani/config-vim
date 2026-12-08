@@ -198,6 +198,11 @@ call s:Hi('DiffChange',   'NONE',    '#1b2a4a')
 call s:Hi('DiffDelete',   '#7a2a3a', '#3a1520')
 call s:Hi('DiffText',     'NONE',    '#2f5fb3', 'bold')
 
+" --- Signes dans la marge (git, couverture des tests) ---
+call s:Hi('SignAjout',    s:c.green)
+call s:Hi('SignModif',    s:c.yellow)
+call s:Hi('SignSuppr',    s:c.red)
+
 " --- Orthographe ---
 call s:Hi('SpellBad',     'NONE', 'NONE', 'undercurl')
 call s:Hi('SpellCap',     'NONE', 'NONE', 'undercurl')
